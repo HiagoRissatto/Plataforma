@@ -17,3 +17,11 @@ Dias úteis = segunda a sexta (feriados não descontados). Datas anteriores à p
 2. Na Vercel, em Settings > Environment Variables, crie DATABASE_URL (a string do Neon) e JWT_SECRET (texto longo e aleatório).
 3. Envie esta pasta (a que tem package.json e vercel.json) como raiz do projeto e faça um novo deploy.
 4. Erros da API aparecem nos logs do deploy.
+
+## Conta administradora
+Crie sua conta no site e depois, no SQL Editor do Neon, rode (com o seu e-mail):
+update users set admin = true where email = 'seu@email.com';
+
+## Conta de administrador
+Crie a conta normalmente e, no SQL Editor do Neon, rode: update users set admin = true where email = 'seu@email.com';
+Depois atualize o site: aparece o item Administração no menu.

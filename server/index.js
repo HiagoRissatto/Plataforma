@@ -38,13 +38,21 @@ rota('post', '/auth/:acao', async (q, s) => {
   }
   const u = (await db.query('select * from users where email=$1', [e])).rows[0];
   ensure(u && await bcrypt.compare(senha, u.senha), 'E-mail ou senha incorretos');
-  s.cookie('t', jwt.sign({ id: u.id }, JWT_SECRET, { expiresIn: '7d' }), { httpOnly: true, sameSite: 'strict', secure: process.env.NODE_ENV === 'production', maxAge: 6048e5 });
+  s.cookie('t', jwt.sign({ id: u.id, v: u.versao }, JWT_SECRET, { expiresIn: '7d' }), { httpOnly: true, sameSite: 'strict', secure: process.env.NODE_ENV === 'production', maxAge: 6048e5 });
 });
 rota('post', '/sair', (q, s) => { s.clearCookie('t'); });
-app.use('/api', (q, s, n) => { try { q.uid = jwt.verify(q.cookies.t, JWT_SECRET).id; n(); } catch { s.status(401).json({ erro: 'Entre na sua conta' }); } });
+app.use('/api', async (q, s, n) => {
+  const negar = () => s.status(401).json({ erro: 'Entre na sua conta' });
+  let t; try { t = jwt.verify(q.cookies.t, JWT_SECRET); } catch { return negar(); }
+  try {
+    const u = (await db.query('select id,admin,versao from users where id=$1', [t.id])).rows[0];
+    if (!u || u.versao !== (t.v ?? 0)) return negar();
+    q.uid = u.id; q.admin = u.admin; n();
+  } catch (e) { n(e); }
+});
 async function ler(c, uid) {
   const q = async (s, p = []) => (await c.query(s, p)).rows;
-  const [u] = await q('select inicio,nome from users where id=$1', [uid]);
+  const [u] = await q('select inicio,nome,avatar,admin from users where id=$1', [uid]);
   const cofres = await q('select * from cofres where user_id=$1 order by id', [uid]);
   const movs = await q('select * from movs where user_id=$1 order by data,id', [uid]);
   const linhas = [...await q('select * from taxas'), ...await q("select *,'Informada por você' fonte, true meu from taxas_usuario where user_id=$1", [uid])]
@@ -61,9 +69,37 @@ async function ler(c, uid) {
     return { mes, principal: x.reduce((s, c) => s + c.principal, 0), saldo: x.reduce((s, c) => s + c.saldo, 0),
       depositos: movs.filter(m => m.tipo === 'deposito' && m.data.startsWith(mes)).reduce((s, m) => s + +m.valor, 0) };
   });
-  return { nome: u.nome, hoje: h, inicio: u.inicio, taxa: taxas.at(-1) ?? null, movs, evolucao, cofres: cofres.map(c => ({ ...c, ...(r[c.id] ?? { depositado: 0, principal: 0, bruto: 0, impostos: 0, liquido: 0, saldo: 0 }) })) };
+  const metas = await q('select * from metas where user_id=$1 order by id', [uid]);
+  return { id: uid, avatar: u.avatar, metas, admin: u.admin, nome: u.nome, hoje: h, inicio: u.inicio, taxa: taxas.at(-1) ?? null, movs, evolucao, cofres: cofres.map(c => ({ ...c, ...(r[c.id] ?? { depositado: 0, principal: 0, bruto: 0, impostos: 0, liquido: 0, saldo: 0 }) })) };
 }
-rota('get', '/dados', q => ler(db, q.uid));
+rota('get', '/dados', async q => { await db.query('update users set ultimo_acesso=now() where id=$1', [q.uid]); return ler(db, q.uid); });
+rota('post', '/perfil/avatar', async q => {
+  const a = q.body.avatar;
+  ensure(a === null || (typeof a === 'string' && a.length < 18000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(a)), 'Imagem inválida');
+  await db.query('update users set avatar=$1 where id=$2', [a, q.uid]);
+});
+app.use('/api/perfil/senha', limit({ windowMs: 15 * 60e3, limit: 10 }));
+rota('post', '/perfil/senha', async (q, s) => {
+  const { atual, nova } = q.body;
+  ensure(typeof nova === 'string' && nova.length >= 8, 'A nova senha precisa de 8+ caracteres');
+  const u = (await db.query('select senha from users where id=$1', [q.uid])).rows[0];
+  ensure(await bcrypt.compare(String(atual), u.senha), 'Senha atual incorreta');
+  const v = (await db.query('update users set senha=$1, versao=versao+1 where id=$2 returning versao', [await bcrypt.hash(nova, 12), q.uid])).rows[0].versao;
+  s.cookie('t', jwt.sign({ id: q.uid, v }, JWT_SECRET, { expiresIn: '7d' }), { httpOnly: true, sameSite: 'strict', secure: process.env.NODE_ENV === 'production', maxAge: 6048e5 });
+});
+app.use('/api/admin', (q, s, n) => q.admin ? n() : s.status(403).json({ erro: 'Acesso restrito ao administrador' }));
+rota('get', '/admin/contas', async () => (await db.query('select id,nome,email,admin,criado_em,ultimo_acesso,(select count(*)::int from movs where user_id=users.id) movs from users order by id')).rows);
+rota('delete', '/admin/contas/:id', async q => {
+  const c = await db.connect();
+  try {
+    await c.query('begin');
+    const id = +q.params.id;
+    ensure((await c.query('select 1 from users where id=$1 and not admin for update', [id])).rowCount, 'Conta não encontrada ou é de administrador');
+    for (const t of ['metas', 'movs', 'taxas_usuario', 'cofres']) await c.query(`delete from ${t} where user_id=$1`, [id]);
+    await c.query('delete from users where id=$1', [id]);
+    await c.query('commit');
+  } catch (e) { await c.query('rollback'); throw e; } finally { c.release(); }
+});
 // Toda escrita é transacional e revalida o histórico inteiro antes do commit.
 async function tx(uid, f) {
   const c = await db.connect();
@@ -104,6 +140,16 @@ rota('post', '/taxa', async q => {
   await db.query('insert into taxas_usuario(user_id,data,anual) values($1,$2,$3) on conflict(user_id,data) do update set anual=$3, em=now()', [q.uid, hoje(), v]);
 });
 rota('post', '/nome', async q => { const n = String(q.body.nome ?? '').trim().slice(0, 40); ensure(n, 'Informe um nome'); await db.query('update users set nome=$1 where id=$2', [n, q.uid]); });
+rota('post', '/metas/:id?', async q => {
+  const b = q.body, nome = String(b.nome ?? '').trim().slice(0, 60), valor = Number(b.valor), cofre = b.cofre_id ? +b.cofre_id : null;
+  ensure(nome && valor > 0 && valor < 1e10, 'Informe nome e valor');
+  ensure(!b.prazo || (/^\d{4}-\d\d-\d\d$/.test(b.prazo) && !isNaN(Date.parse(b.prazo))), 'Prazo inválido');
+  if (cofre) await ativo(db, cofre, q.uid);
+  const p = [nome, valor, b.prazo || null, String(b.icone || '🎯').slice(0, 8), cofre, q.uid];
+  if (q.params.id) await db.query('update metas set nome=$1,valor=$2,prazo=$3,icone=$4,cofre_id=$5 where user_id=$6 and id=$7', [...p, +q.params.id]);
+  else await db.query('insert into metas(nome,valor,prazo,icone,cofre_id,user_id) values($1,$2,$3,$4,$5,$6)', p);
+});
+rota('delete', '/metas/:id', async q => { await db.query('delete from metas where id=$1 and user_id=$2', [+q.params.id, q.uid]); });
 rota('post', '/inicio', async q => { ensure(data(q.body.inicio), 'Data inválida'); await db.query('update users set inicio=$1 where id=$2', [q.body.inicio, q.uid]); });
 app.use(express.static('web/dist'));
 app.use((e, q, s, n) => { if (!e.status) console.error(e); s.status(e.status || 500).json({ erro: e.status ? e.message : 'Erro no servidor' }); });

@@ -41,3 +41,9 @@ export function resumo(movs, idx, hoje) {
   }
   return out;
 }
+// Rendimento líquido total daqui a 30 e 365 dias, sem novas movimentações e com a taxa atual.
+export function previsao(taxas, movs, hoje) {
+  const em = dias => new Date(Date.parse(hoje) + dias * 864e5).toISOString().slice(0, 10);
+  const idx = indice(taxas, movs[0]?.data ?? hoje, em(365));
+  return [30, 365].map(dias => Math.round(Object.values(resumo(movs.filter(m => m.data <= hoje), idx, em(dias))).reduce((s, c) => s + c.liquido * 100, 0)) / 100);
+}

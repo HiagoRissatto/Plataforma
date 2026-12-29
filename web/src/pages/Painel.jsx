@@ -24,7 +24,8 @@ export default function Painel({ d, ativos, brl, Num, Cofre, soma, salvar, ocult
     <section className="rounded-3xl bg-gradient-to-br from-indigo-950 to-indigo-700 text-white p-6 grid gap-4 md:grid-cols-[auto_1fr_220px] items-center">
       <div><p className="text-indigo-200">Olá{d.nome ? `, ${d.nome}` : ''}! Seu saldo total estimado é</p>
         <p className="text-4xl md:text-6xl font-black my-2"><Num v={total} /></p>
-        <p className="inline-block rounded-full bg-amber-400 text-slate-900 font-semibold px-4 py-2">Rendimento líquido: {brl(soma(ativos, 'liquido'))}</p>
+        <p className="inline-block rounded-full bg-amber-400 text-slate-900 font-semibold px-4 py-2">Rendimento líquido até hoje: {brl(soma(ativos, 'liquido'))}</p>
+        <p className="mt-2 text-sm text-indigo-100">{d.taxa ? <>Previsão líquida: <b>{brl(d.previsao[0])}</b> em 30 dias e <b>{brl(d.previsao[1])}</b> em 1 ano, sem mexer no dinheiro.</> : 'Informe a taxa CDI em Ajustes para ver a previsão.'}</p>
         {alvo && <p className="mt-3 text-sm text-indigo-200">Faltam {brl(Math.max(0, valorAlvo - saldoAlvo))} para {alvo.nome}.</p>}
         <label className="block mt-3 text-sm">Meta em destaque<select className="max-w-xs text-slate-900 dark:text-white" value={alvo ? escolha : ''} onChange={e => { setEscolha(e.target.value); try { localStorage.metaPainel = e.target.value; } catch {} }}><option value="">Nenhuma</option>{d.metas.map(m => <option key={m.id} value={m.id}>{m.icone} {m.nome}</option>)}</select></label></div>
       <div className={"hidden md:block h-36 min-w-0 " + (total > 0 ? "" : "invisible")} aria-label="Evolução do saldo"><RC><AreaChart data={dados.length > 1 ? dados : [{ saldo: 0 }, ...dados]} margin={{ top: 8, right: 8, left: 8 }}><Area type="monotone" dataKey="saldo" stroke="#fbbf24" strokeWidth={3} fill="#fbbf2433" /></AreaChart></RC><p className="text-xs text-center text-indigo-200">Evolução do saldo por mês</p></div>

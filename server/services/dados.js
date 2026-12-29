@@ -1,4 +1,4 @@
-import { indice, resumo } from './calc.js';
+import { indice, resumo, previsao } from './calc.js';
 import { db } from '../database/db.js';
 import { hoje, ensure } from '../utils/validacao.js';
 export async function ler(c, uid) {
@@ -21,7 +21,7 @@ export async function ler(c, uid) {
       depositos: movs.filter(m => m.tipo === 'deposito' && m.data.startsWith(mes)).reduce((s, m) => s + +m.valor, 0) };
   });
   const metas = await q('select * from metas where user_id=$1 order by id', [uid]);
-  return { id: uid, avatar: u.avatar, metas, admin: u.admin, nome: u.nome, hoje: h, taxa: taxas.at(-1) ?? null, movs, evolucao, cofres: cofres.map(c => ({ ...c, ...(r[c.id] ?? { depositado: 0, principal: 0, bruto: 0, impostos: 0, liquido: 0, saldo: 0 }) })) };
+  return { id: uid, avatar: u.avatar, metas, admin: u.admin, nome: u.nome, hoje: h, taxa: taxas.at(-1) ?? null, previsao: previsao(taxas, movs, h), movs, evolucao, cofres: cofres.map(c => ({ ...c, ...(r[c.id] ?? { depositado: 0, principal: 0, bruto: 0, impostos: 0, liquido: 0, saldo: 0 }) })) };
 }
 export async function tx(uid, f) {
   const c = await db.connect();

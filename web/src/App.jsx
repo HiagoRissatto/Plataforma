@@ -11,6 +11,7 @@ import Painel from './pages/Painel.jsx';
 import logo from './assets/logo.png';
 import Loading from './pages/Loading.jsx';
 import { LayoutDashboard, PiggyBank, List, Calculator, Settings, UserRound, TrendingUp, Moon, Sun, Users, Plus, Eye, EyeOff, Menu, CirclePlus, FileText, LogOut, ShieldCheck } from 'lucide-react';
+import { sessaoViva, marcarSessao, limparSessao } from './services/sessao.js';
 import Recuperar from './pages/Recuperar.jsx';
 import Auth from './pages/Auth.jsx';
 import Home from './pages/Home.jsx';
@@ -35,7 +36,10 @@ export default function App() {
   const hash = useHash();
   useEffect(() => { document.documentElement.dataset.paleta = paleta; try { localStorage.paleta = paleta; localStorage.oculto = escondido ? '1' : ''; } catch {} }, [paleta, escondido]);
   const load = () => api('/dados').then(x => { setD(x); setL(false); }).catch(e => e.status === 401 ? setL(true) : setFalha(e.message));
-  useEffect(() => { load(); }, []);
+  useEffect(() => { (async () => {
+    if (await sessaoViva()) return load();
+    await api('/sair', {}).catch(() => {}); setL(true);
+  })(); }, []);
   useEffect(() => { document.documentElement.classList.toggle('dark', escuro); try { localStorage.tema = escuro ? 'escuro' : 'claro'; } catch {} }, [escuro]);
   const trocarTema = e => {
     const x = e.clientX, y = e.clientY, mudar = () => flushSync(() => { setE(!escuro); document.documentElement.classList.toggle('dark', !escuro); });
@@ -44,7 +48,7 @@ export default function App() {
   };
   if (hash.startsWith('#redefinir=') || (login && hash === '#esqueci')) return <MotionConfig reducedMotion="user"><Recuperar key={hash} api={api} token={hash.split('=')[1]} /></MotionConfig>;
   if (login && !['#entrar', '#cadastro'].includes(hash)) return <MotionConfig reducedMotion="user"><Home /></MotionConfig>;
-  if (login) return <MotionConfig reducedMotion="user"><Auth api={api} onDone={load} /></MotionConfig>;
+  if (login) return <MotionConfig reducedMotion="user"><Auth api={api} onDone={() => { marcarSessao(); return load(); }} /></MotionConfig>;
   if (!d) return <MotionConfig reducedMotion="user"><Loading erro={falha} tentar={() => { setFalha(''); load(); }} /></MotionConfig>;
   const ativos = d.cofres.filter(c => !c.arquivado), nomes = ativos.map(c => [c.id, c.nome]);
   const salvar = async (url, body, method) => { await api(url, body, method); setM(null); await load();
@@ -64,12 +68,12 @@ export default function App() {
   const sair = async () => {
     if (!await confirmar('Sair da sua conta?')) return;
     try { await api('/sair', {}); } catch (e) { return toast(e.message, true); }
-    setM(null); setMais(false); setPg('Painel'); setD(null); setL(true); location.hash = '';
+    limparSessao(); setM(null); setMais(false); setPg('Painel'); setD(null); setL(true); location.hash = '';
   };
   const cards = a => <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">{a.map(([t, v]) => <div className="box" key={t}><p className="text-sm opacity-70">{t}</p><p className="text-xl font-bold"><Num v={v} /></p></div>)}</div>;
-  return <MotionConfig reducedMotion="user"><div className="md:flex min-h-screen">
-    <nav className="hidden md:flex flex-col gap-1 p-2 bg-indigo-950 text-white w-56 shrink-0">{[...menu, ...(d.admin ? [['Administração', ShieldCheck]] : [])].map(([n, I], i) => <motion.button key={n} onClick={() => setPg(n)} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * .05 }} whileHover={{ x: 5 }} whileTap={{ scale: .95 }} className={'group relative shrink-0 rounded-lg px-3 py-2 text-left ' + (pg === n ? 'text-slate-900' : 'hover:bg-white/10')}>
-      {pg === n && <motion.span layoutId="ativo" className="absolute inset-0 rounded-lg bg-amber-400" transition={{ type: 'spring', duration: .5 }} />}
+  return <MotionConfig reducedMotion="user"><div className="min-h-screen">
+    <nav aria-label="Menu principal" className="hidden md:flex flex-wrap justify-center gap-1 px-3 py-2 sticky top-0 z-20 border-b border-white/10 bg-[#090f1f] text-white text-sm font-semibold">{[...menu, ...(d.admin ? [['Administração', ShieldCheck]] : [])].map(([n, I], i) => <motion.button key={n} onClick={() => setPg(n)} initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * .05 }} whileHover={{ y: -1 }} whileTap={{ scale: .95 }} className={'group relative shrink-0 rounded-lg px-3 py-2 ' + (pg === n ? 'text-slate-900' : 'hover:bg-white/10')}>
+      {pg === n && <motion.span layoutId="ativo" className="absolute inset-0 rounded-lg bg-[#00c853]" transition={{ type: 'spring', duration: .5 }} />}
       <span className="relative flex gap-2 items-center"><I size={18} className="transition-transform group-hover:rotate-12 group-hover:scale-125" />{n}</span></motion.button>)}</nav>
     {mais && <div className="md:hidden fixed inset-0 z-10 bg-black/60" onClick={() => setMais(false)} />}
     <nav aria-label="Menu" className="md:hidden fixed inset-x-0 bottom-0 z-20 rounded-t-3xl bg-indigo-950 text-white shadow-2xl" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
@@ -81,7 +85,7 @@ export default function App() {
       })}</div>
     </nav>
 
-    <motion.main key={pg} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex-1 p-3 md:p-4 grid grid-cols-1 gap-4 content-start min-w-0 pb-28 md:pb-4">
+    <motion.main key={pg} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="w-full max-w-7xl mx-auto p-3 md:p-4 grid grid-cols-1 gap-4 content-start min-w-0 pb-28 md:pb-4">
       <header className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#090f1f] to-[#0f1a2e] text-white shadow-lg">
         <div className="flex justify-between items-center gap-3 px-4 py-3 border-b border-white/10">
           <p className="flex gap-2 items-center text-lg md:text-xl font-black shrink-0"><img src={logo} alt="" className="w-8" />Cofrinho 365</p>

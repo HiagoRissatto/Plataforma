@@ -24,4 +24,4 @@ update users set admin = true where email = 'seu@email.com';
 
 ## Conta de administrador
 Crie a conta normalmente e, no SQL Editor do Neon, rode: update users set admin = true where email = 'seu@email.com';
-Depois atualize o site: aparece o item Administração no menu .
+Depois atualize o site: aparece o item Administração no menu.

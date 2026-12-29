@@ -5,7 +5,6 @@ pg.types.setTypeParser(1082, v => v);
 const { DATABASE_URL, JWT_SECRET, PORT = 3000 } = process.env;
 if (!JWT_SECRET) throw Error('Defina JWT_SECRET no .env');
 const db = new pg.Pool({ connectionString: DATABASE_URL });
-await db.query(fs.readFileSync(new URL('schema.sql', import.meta.url), 'utf8'));
 const hoje = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
 const ensure = (ok, msg) => { if (!ok) throw Object.assign(Error(msg), { status: 400 }); };
 const data = d => /^\d{4}-\d\d-\d\d$/.test(d) && !isNaN(Date.parse(d)) && d >= '2000-01-01' && d <= hoje();
@@ -16,8 +15,15 @@ async function atualizarCDI() {
     await db.query("insert into taxas(data,anual,fonte) values($1,$2,'Banco Central (SGS 4389)') on conflict(data) do nothing", [`${a}-${m}-${d}`, x.valor]);
   } catch { console.warn('CDI indisponível; mantendo a última taxa'); }
 }
-atualizarCDI(); setInterval(atualizarCDI, 6 * 3600e3);
-const app = express(); app.use(express.json({ limit: '20kb' }), cookie());
+// Prepara o banco na primeira requisição e busca o CDI no máximo a cada 6 h (serve para servidor e Vercel).
+let pronto, ultimoCDI = 0;
+async function preparar() {
+  pronto ??= db.query(fs.readFileSync(new URL('schema.sql', import.meta.url), 'utf8')).catch(e => { pronto = undefined; throw e; });
+  await pronto;
+  if (Date.now() - ultimoCDI > 6 * 3600e3) { ultimoCDI = Date.now(); await atualizarCDI(); }
+}
+const app = express(); app.set('trust proxy', 1); app.use(express.json({ limit: '20kb' }), cookie());
+app.use('/api', (q, s, n) => preparar().then(() => n(), n));
 const rota = (m, p, f) => app[m]('/api' + p, async (q, s, n) => { try { s.json(await f(q, s) ?? { ok: true }); } catch (e) { n(e); } });
 app.use('/api/auth', limit({ windowMs: 15 * 60e3, limit: 30 }));
 rota('post', '/auth/:acao', async (q, s) => {
@@ -99,4 +105,5 @@ rota('post', '/taxa', async q => {
 rota('post', '/inicio', async q => { ensure(data(q.body.inicio), 'Data inválida'); await db.query('update users set inicio=$1 where id=$2', [q.body.inicio, q.uid]); });
 app.use(express.static('web/dist'));
 app.use((e, q, s, n) => { if (!e.status) console.error(e); s.status(e.status || 500).json({ erro: e.status ? e.message : 'Erro no servidor' }); });
-app.listen(PORT, () => console.log('http://localhost:' + PORT));
+if (!process.env.VERCEL) app.listen(PORT, () => console.log('http://localhost:' + PORT));
+export default app;

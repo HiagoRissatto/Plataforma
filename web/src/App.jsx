@@ -3,6 +3,7 @@ import { motion, MotionConfig, animate, useReducedMotion } from 'motion/react';
 import { ResponsiveContainer as RC, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, Tooltip, Legend } from 'recharts';
 import { LayoutDashboard, PiggyBank, CalendarDays, List, Calculator, Settings, Moon, Sun } from 'lucide-react';
 import './app.css';
+import Auth from './Auth.jsx';
 const brl = v => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const dt = d => d.split('-').reverse().join('/');
 const quando = t => new Date(t).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });
@@ -46,8 +47,7 @@ function App() {
   const load = () => api('/dados').then(x => { setD(x); setL(false); }).catch(e => e.status === 401 ? setL(true) : alert(e.message));
   useEffect(() => { load(); }, []);
   useEffect(() => { document.documentElement.classList.toggle('dark', escuro); try { localStorage.tema = escuro ? 'escuro' : 'claro'; } catch {} }, [escuro]);
-  if (login) return <main className="max-w-sm mx-auto p-6 grid gap-6"><h1 className="text-3xl font-black">Cofrinho 365</h1>
-    {[['entrar', 'Entrar'], ['criar', 'Criar conta']].map(([a, t]) => <Form key={a} acao={t} campos={[['email', 'E-mail', 'email'], ['senha', 'Senha', 'password']]} enviar={async f => { await api('/auth/' + a, f); await load(); }} />)}</main>;
+  if (login) return <MotionConfig reducedMotion="user"><Auth api={api} onDone={load} /></MotionConfig>;
   if (!d) return <p className="p-6">Carregando…</p>;
   const ativos = d.cofres.filter(c => !c.arquivado), nomes = ativos.map(c => [c.id, c.nome]);
   const doDia = n => soma(d.movs.filter(m => m.dia === n), 'valor');

@@ -1,9 +1,10 @@
+import Metas from './Metas.jsx';
 import { motion } from 'motion/react';
 import { ResponsiveContainer as RC, AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell, RadialBarChart, RadialBar, PolarAngleAxis, XAxis, YAxis, CartesianGrid, Tooltip, Legend } from 'recharts';
 import { Wallet, TrendingUp, Receipt, Target, CalendarCheck, Scale, PiggyBank, Landmark } from 'lucide-react';
 const cores = ['#6366f1', '#f59e0b'];
 const mesBR = m => m.slice(5) + '/' + m.slice(2, 4);
-export default function Painel({ d, ativos, brl, Num, Cofre, soma, previsto, feito, proximo, doDia }) {
+export default function Painel({ d, ativos, brl, Num, Cofre, soma, previsto, feito, proximo, doDia, salvar }) {
   const total = soma(ativos, 'saldo'), meta = soma(ativos, 'meta'), pct = Math.min(100, feito / 667.95);
   const dados = d.evolucao.map(e => ({ ...e, juros: e.saldo - e.principal }));
   const tip = <Tooltip formatter={brl} labelFormatter={mesBR} contentStyle={{ borderRadius: 12, border: 0, color: '#0f172a' }} />;
@@ -23,6 +24,7 @@ export default function Painel({ d, ativos, brl, Num, Cofre, soma, previsto, fei
     </section>
     <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">{cards.map(([t, v, I], i) => <motion.div key={t} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * .05 }} whileHover={{ y: -4 }} className="box shadow-sm">
       <span className="inline-grid place-items-center rounded-xl bg-indigo-100 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-300 p-2 mb-2"><I size={20} /></span><p className="text-sm opacity-70">{t}</p><p className="text-lg md:text-xl font-bold"><Num v={v} /></p></motion.div>)}</div>
+    <Metas metas={d.metas} cofres={ativos} total={total} brl={brl} hoje={d.hoje} salvar={salvar} />
     <div className="grid gap-4 md:grid-cols-2">{ativos.map(c => <Cofre key={c.id} c={c} />)}</div>
     <div className="grid gap-4 lg:grid-cols-2">
       {grafico('Evolução do patrimônio', <AreaChart data={dados}><defs>{cores.map((c, i) => <linearGradient key={c} id={'g' + i} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={c} stopOpacity={.5} /><stop offset="1" stopColor={c} stopOpacity={0} /></linearGradient>)}</defs>{eixos}{tip}<Legend />

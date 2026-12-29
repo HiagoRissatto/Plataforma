@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'; import { createRoot } from 'react-dom/client';
 import { motion, MotionConfig, animate, useReducedMotion } from 'motion/react';
+import Movimento from './Movimento.jsx';
 import Painel from './Painel.jsx';
 import Loading from './Loading.jsx';
-import { LayoutDashboard, PiggyBank, CalendarDays, List, Calculator, Settings, Moon, Sun } from 'lucide-react';
+import { LayoutDashboard, PiggyBank, CalendarDays, List, Calculator, Settings, Moon, Sun, CirclePlus } from 'lucide-react';
 import './app.css';
 import Auth from './Auth.jsx';
 const brl = v => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -74,8 +75,8 @@ function App() {
   return <MotionConfig reducedMotion="user"><div className="md:flex min-h-screen">
     <nav className="flex md:flex-col gap-1 p-2 overflow-x-auto bg-indigo-950 text-white md:w-52">{menu.map(([n, I]) => <button key={n} onClick={() => setPg(n)} className={'flex gap-2 items-center rounded-lg px-3 py-2 ' + (pg === n ? 'bg-amber-400 text-slate-900' : 'hover:bg-white/10')}><I size={18} />{n}</button>)}</nav>
     <motion.main key={pg} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex-1 p-4 grid gap-4 content-start min-w-0">
-      <header className="flex justify-between items-center gap-2"><h1 className="text-2xl font-black">{pg}</h1><div className="flex gap-2 items-center"><Relogio /><button className="btn" onClick={() => mov()}>Registrar</button><button aria-label="Alternar tema" onClick={() => setE(!escuro)}>{escuro ? <Sun /> : <Moon />}</button></div></header>
-      {pg === 'Painel' && <Painel {...{ d, ativos, brl, Num, Cofre, soma, previsto, feito, proximo, doDia }} />}
+      <header className="flex justify-between items-center gap-2"><h1 className="text-2xl font-black">{pg}</h1><div className="flex gap-2 items-center"><Relogio /><button className="btn flex items-center gap-2 text-left" onClick={() => mov()}><CirclePlus size={24} /><span className="leading-tight">Nova movimentação<small className="hidden sm:block font-normal opacity-80">Depositar, retirar ou transferir</small></span></button><button aria-label="Alternar tema" onClick={() => setE(!escuro)}>{escuro ? <Sun /> : <Moon />}</button></div></header>
+      {pg === 'Painel' && <Painel {...{ d, ativos, brl, Num, Cofre, soma, previsto, feito, proximo, doDia, salvar }} />}
       {pg === 'Cofrinhos' && <><div className="grid gap-4 md:grid-cols-2">{ativos.map(c => <div key={c.id}><Cofre c={c} /><div className="flex gap-4 p-2"><button onClick={() => cofre(c)}>Editar</button><button onClick={() => { setF({ cofre: c.id }); setPg('Movimentações'); }}>Histórico</button><button className="text-red-600" onClick={() => excluir('/cofres/' + c.id)}>Excluir</button></div></div>)}</div>{ativos.length < 2 && <button className="btn" onClick={() => cofre()}>Criar cofrinho</button>}</>}
       {pg === 'Desafio' && <><p className="text-sm">Verde: concluído. Amarelo: parcial. Vermelho: pendente. Edite ou exclua registros em Movimentações.</p><div className="grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-2">{Array.from({ length: 365 }, (_, i) => { const n = i + 1, v = doDia(n); return <button key={n} onClick={() => mov({ dia: n, valor: Math.max(0, n - v) || '', })} className={'rounded-lg p-2 text-xs text-slate-900 hover:scale-105 transition ' + (v >= n ? 'bg-emerald-300' : v ? 'bg-amber-300' : 'bg-rose-200')}><b>Dia {n}</b><br />{dt(dataDia(n))}<br />Previsto {brl(n)}<br />Feito {brl(v)}</button>; })}</div></>}
       {pg === 'Movimentações' && <><div className="grid grid-cols-2 md:grid-cols-5 gap-2">{[['de', 'De', 'date'], ['ate', 'Até', 'date'], ['min', 'Valor mínimo', 'number']].map(([k, t, ty]) => <label key={k}>{t}<input type={ty} value={filtro[k] ?? ''} onChange={e => setF({ ...filtro, [k]: e.target.value })} /></label>)}
@@ -85,8 +86,9 @@ function App() {
       {pg === 'Ajustes' && <div className="box max-w-sm grid gap-4"><Form inicial={{ nome: d.nome ?? '' }} campos={[['nome', 'Nome de exibição']]} acao="Salvar nome" enviar={f => salvar('/nome', f)} /><Form key={d.taxa?.em} inicial={{ anual: d.taxa?.anual ?? '' }} campos={[['anual', 'Taxa CDI anual (%)', 'number']]} acao="Salvar taxa" enviar={f => salvar('/taxa', f)} />
         {d.taxa && <p className="text-sm">{d.taxa.fonte}, {quando(d.taxa.em)}</p>}{d.taxa?.manual && <button onClick={() => salvar('/taxa', { anual: null }).catch(e => alert(e.message))}>Voltar à taxa automática</button>}<Form inicial={{ inicio: d.inicio }} campos={[['inicio', 'Data do dia 1 do desafio', 'date']]} acao="Salvar data" enviar={f => salvar('/inicio', f)} /><button className="mt-4" onClick={async () => { await api('/sair', {}); setD(null); setL(true); }}>Sair da conta</button></div>}
     </motion.main></div>
-    {modal && <div className="fixed inset-0 bg-black/60 grid place-items-center p-4 z-10" onClick={() => setM(null)}><motion.div initial={{ scale: .9 }} animate={{ scale: 1 }} className="box w-full max-w-sm max-h-full overflow-auto" onClick={e => e.stopPropagation()}><h2 className="font-bold">{modal.t}</h2>
-      <Form inicial={modal.inicial} acao="Salvar" enviar={f => salvar(modal.url, f)} campos={modal.campos.map(c => c[0] === 'destino_id' ? ['destino_id', 'Destino (só transferência)', '', [['0', 'Nenhum'], ...nomes]] : c)} /></motion.div></div>}
+    {modal && <div className="fixed inset-0 bg-black/60 grid place-items-center p-4 z-10" onClick={() => setM(null)}><motion.div initial={{ scale: .9 }} animate={{ scale: 1 }} className="box w-full max-w-md max-h-[90vh] overflow-auto" onClick={e => e.stopPropagation()}>{modal.url.startsWith('/movs/') ? <Movimento inicial={modal.inicial} cofres={ativos} brl={brl} fechar={() => setM(null)} enviar={f => salvar(modal.url, f)} />
+      : <><h2 className="font-bold">{modal.t}</h2><Form inicial={modal.inicial} acao="Salvar" enviar={f => salvar(modal.url, f)} campos={modal.campos} /></>}
+    </motion.div></div>}
   </MotionConfig>;
 }
 createRoot(document.getElementById('root')).render(<App />);

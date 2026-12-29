@@ -61,7 +61,8 @@ async function ler(c, uid) {
     return { mes, principal: x.reduce((s, c) => s + c.principal, 0), saldo: x.reduce((s, c) => s + c.saldo, 0),
       depositos: movs.filter(m => m.tipo === 'deposito' && m.data.startsWith(mes)).reduce((s, m) => s + +m.valor, 0) };
   });
-  return { nome: u.nome, hoje: h, inicio: u.inicio, taxa: taxas.at(-1) ?? null, movs, evolucao, cofres: cofres.map(c => ({ ...c, ...(r[c.id] ?? { depositado: 0, principal: 0, bruto: 0, impostos: 0, liquido: 0, saldo: 0 }) })) };
+  const metas = await q('select * from metas where user_id=$1 order by id', [uid]);
+  return { metas, nome: u.nome, hoje: h, inicio: u.inicio, taxa: taxas.at(-1) ?? null, movs, evolucao, cofres: cofres.map(c => ({ ...c, ...(r[c.id] ?? { depositado: 0, principal: 0, bruto: 0, impostos: 0, liquido: 0, saldo: 0 }) })) };
 }
 rota('get', '/dados', q => ler(db, q.uid));
 // Toda escrita é transacional e revalida o histórico inteiro antes do commit.
@@ -104,6 +105,16 @@ rota('post', '/taxa', async q => {
   await db.query('insert into taxas_usuario(user_id,data,anual) values($1,$2,$3) on conflict(user_id,data) do update set anual=$3, em=now()', [q.uid, hoje(), v]);
 });
 rota('post', '/nome', async q => { const n = String(q.body.nome ?? '').trim().slice(0, 40); ensure(n, 'Informe um nome'); await db.query('update users set nome=$1 where id=$2', [n, q.uid]); });
+rota('post', '/metas/:id?', async q => {
+  const b = q.body, nome = String(b.nome ?? '').trim().slice(0, 60), valor = Number(b.valor), cofre = b.cofre_id ? +b.cofre_id : null;
+  ensure(nome && valor > 0 && valor < 1e10, 'Informe nome e valor');
+  ensure(!b.prazo || (/^\d{4}-\d\d-\d\d$/.test(b.prazo) && !isNaN(Date.parse(b.prazo))), 'Prazo inválido');
+  if (cofre) await ativo(db, cofre, q.uid);
+  const p = [nome, valor, b.prazo || null, String(b.icone || '🎯').slice(0, 8), cofre, q.uid];
+  if (q.params.id) await db.query('update metas set nome=$1,valor=$2,prazo=$3,icone=$4,cofre_id=$5 where user_id=$6 and id=$7', [...p, +q.params.id]);
+  else await db.query('insert into metas(nome,valor,prazo,icone,cofre_id,user_id) values($1,$2,$3,$4,$5,$6)', p);
+});
+rota('delete', '/metas/:id', async q => { await db.query('delete from metas where id=$1 and user_id=$2', [+q.params.id, q.uid]); });
 rota('post', '/inicio', async q => { ensure(data(q.body.inicio), 'Data inválida'); await db.query('update users set inicio=$1 where id=$2', [q.body.inicio, q.uid]); });
 app.use(express.static('web/dist'));
 app.use((e, q, s, n) => { if (!e.status) console.error(e); s.status(e.status || 500).json({ erro: e.status ? e.message : 'Erro no servidor' }); });

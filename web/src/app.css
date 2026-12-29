@@ -1,0 +1,7 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark,.dark *));
+body{@apply bg-sky-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100}
+.box{@apply rounded-2xl bg-white dark:bg-slate-800 p-4}
+input,select{@apply rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 w-full}
+.btn{@apply rounded-lg bg-indigo-700 text-white px-4 py-2 font-semibold hover:bg-indigo-600 active:scale-95 transition}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}

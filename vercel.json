@@ -1,0 +1,7 @@
+{
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "web/dist",
+  "functions": { "api/index.js": { "includeFiles": "server/schema.sql" } },
+  "rewrites": [{ "source": "/api/(.*)", "destination": "/api/index" }]
+}

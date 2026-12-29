@@ -4,9 +4,11 @@ import Movimento from './Movimento.jsx';
 import Cofre from './Cofre.jsx';
 import { Avatar, Festa, Perfil, Admin } from './Extras.jsx';
 import { flushSync } from 'react-dom';
+import Rendimento from './Rendimento.jsx';
+import Calendario from './Calendario.jsx';
 import Painel from './Painel.jsx';
 import Loading from './Loading.jsx';
-import { LayoutDashboard, PiggyBank, CalendarDays, List, Calculator, Settings, UserRound, Moon, Sun, CirclePlus, ShieldCheck } from 'lucide-react';
+import { LayoutDashboard, PiggyBank, CalendarDays, List, Calculator, Settings, UserRound, TrendingUp, Moon, Sun, CirclePlus, ShieldCheck } from 'lucide-react';
 import './app.css';
 import Auth from './Auth.jsx';
 const brl = v => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -35,7 +37,7 @@ function Form({ campos, inicial = {}, acao, enviar }) {
         : <input type={tipo} step="0.01" value={f[k] ?? ''} required={!['obs', 'descricao', 'dia', 'data'].includes(k)} onChange={e => set({ ...f, [k]: e.target.value })} />}</label>)}
     {erro && <p role="alert" className="text-red-600">{erro}</p>}<button className="btn" disabled={ocupado}>{acao}</button></form>;
 }
-const menu = [['Painel', LayoutDashboard], ['Cofrinhos', PiggyBank], ['Desafio', CalendarDays], ['Movimentações', List], ['Simulador', Calculator], ['Ajustes', Settings], ['Perfil', UserRound]];
+const menu = [['Painel', LayoutDashboard], ['Cofrinhos', PiggyBank], ['Desafio', CalendarDays], ['Movimentações', List], ['Rendimento CDI', TrendingUp], ['Simulador', Calculator], ['Ajustes', Settings], ['Perfil', UserRound]];
 function App() {
   const [d, setD] = useState(null), [login, setL] = useState(false), [pg, setPg] = useState('Painel'), [modal, setM] = useState(null), [filtro, setF] = useState({});
   const [escuro, setE] = useState(() => { try { return localStorage.tema === 'escuro'; } catch { return false; } });
@@ -83,7 +85,8 @@ function App() {
       {pg === 'Administração' && d.admin && <Admin api={api} />}
       {pg === 'Perfil' && <Perfil d={d} salvar={salvar} Form={Form} />}
       {pg === 'Cofrinhos' && <><div className="grid gap-4 md:grid-cols-2">{ativos.map(c => <div key={c.id}><Cofre c={c} brl={brl} Num={Num} /><div className="flex gap-4 p-2"><button onClick={() => cofre(c)}>Editar</button><button onClick={() => { setF({ cofre: c.id }); setPg('Movimentações'); }}>Histórico</button><button className="text-red-600" onClick={() => excluir('/cofres/' + c.id)}>Excluir</button></div></div>)}</div>{ativos.length < 2 && <button className="btn" onClick={() => cofre()}>Criar cofrinho</button>}</>}
-      {pg === 'Desafio' && <><p className="text-sm">Verde: concluído. Amarelo: parcial. Vermelho: pendente. Edite ou exclua registros em Movimentações.</p><div className="grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-2">{Array.from({ length: 365 }, (_, i) => { const n = i + 1, v = doDia(n); return <button key={n} onClick={() => mov({ dia: n, valor: Math.max(0, n - v) || '', })} className={'rounded-lg p-2 text-xs text-slate-900 hover:scale-105 transition ' + (v >= n ? 'bg-emerald-300' : v ? 'bg-amber-300' : 'bg-rose-200')}><b>Dia {n}</b><br />{dt(dataDia(n))}<br />Previsto {brl(n)}<br />Feito {brl(v)}</button>; })}</div></>}
+      {pg === 'Desafio' && <Calendario inicio={d.inicio} hoje={d.hoje} doDia={doDia} brl={brl} registrar={(dia, falta) => mov({ dia, valor: falta || '' })} />}
+      {pg === 'Rendimento CDI' && <Rendimento d={d} cofres={ativos} brl={brl} ajustar={() => setPg('Ajustes')} />}
       {pg === 'Movimentações' && <><div className="grid grid-cols-2 md:grid-cols-5 gap-2">{[['de', 'De', 'date'], ['ate', 'Até', 'date'], ['min', 'Valor mínimo', 'number']].map(([k, t, ty]) => <label key={k}>{t}<input type={ty} value={filtro[k] ?? ''} onChange={e => setF({ ...filtro, [k]: e.target.value })} /></label>)}
         {[['cofre', 'Cofrinho', d.cofres.map(c => [c.id, c.nome])], ['tipo', 'Tipo', ['deposito', 'retirada', 'transferencia'].map(x => [x, x])]].map(([k, t, o]) => <label key={k}>{t}<select value={filtro[k] ?? ''} onChange={e => setF({ ...filtro, [k]: e.target.value })}><option value="">Todos</option>{o.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>)}</div>
         {d.movs.filter(m => (!filtro.de || m.data >= filtro.de) && (!filtro.ate || m.data <= filtro.ate) && (!filtro.min || +m.valor >= +filtro.min) && (!filtro.tipo || m.tipo === filtro.tipo) && (!filtro.cofre || [m.cofre_id, m.destino_id].includes(+filtro.cofre))).reverse().map(m => <div key={m.id} className="box flex flex-wrap justify-between gap-2"><span>{dt(m.data)}, {m.criado_em && `registrado em ${quando(m.criado_em)}, `}{m.tipo}, {d.cofres.find(c => c.id === m.cofre_id)?.nome}{m.destino_id && ' para ' + d.cofres.find(c => c.id === m.destino_id)?.nome}{m.dia && `, dia ${m.dia}`} {m.obs}</span><span className="flex gap-3"><b>{brl(m.valor)}</b><button onClick={() => mov({ ...m, dia: m.dia ?? '', destino_id: m.destino_id ?? '0' })}>Editar</button><button className="text-red-600" onClick={() => excluir('/movs/' + m.id)}>Excluir</button></span></div>)}</>}

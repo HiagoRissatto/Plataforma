@@ -35,13 +35,14 @@ export default function Auth({ api, onDone }) {
         initial={{ y: -40 }} animate={{ y: '100vh', rotate: 360 }} transition={{ duration: 6 + i, delay: i * 1.2, repeat: Infinity, ease: 'linear' }}><Coins size={24 + i * 4} /></motion.span>)}
       <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', bounce: .5 }} className="rounded-full bg-amber-400 p-6 text-indigo-950"><PiggyBank size={72} /></motion.div>
       <h1 className="text-4xl font-black">Cofrinho 365</h1>
-      <p className="max-w-xs text-indigo-200">De R$ 1 em R$ 1, em 365 dias você junta R$ 66.795.</p>
+      <a href="#" className="underline text-sm">Voltar à página inicial</a>
+      <p className="max-w-xs text-indigo-200">Organize seu dinheiro por objetivos e acompanhe cada rendimento.</p>
     </section>
     <section className="grid place-items-center p-6">
       <AnimatePresence mode="wait">
         <motion.form key={novo ? 'cadastro' : 'login'} onSubmit={enviar} initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 }} className="w-full max-w-sm grid gap-4">
           <div><h2 className="text-3xl font-black">{novo ? 'Crie sua conta' : 'Entre na sua conta'}</h2>
-            <p className="opacity-70">{novo ? 'Comece seu desafio hoje.' : 'Veja quanto seu cofrinho já cresceu.'}</p></div>
+            <p className="opacity-70">{novo ? 'Comece a organizar suas finanças.' : 'Veja quanto seu cofrinho já cresceu.'}</p></div>
           {novo && <Campo icone={User} rotulo="Nome de exibição" type="text" maxLength={40} autoComplete="nickname" {...campo('nome')} />}
           <Campo icone={Mail} rotulo="E-mail" type="email" autoComplete="email" {...campo('email')} />
           <Campo icone={Lock} rotulo="Senha" type="password" minLength={8} autoComplete={novo ? 'new-password' : 'current-password'} {...campo('senha')} />

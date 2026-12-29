@@ -1,5 +1,5 @@
 import test from 'node:test'; import assert from 'node:assert';
-import { indice, resumo } from './calc.js';
+import { indice, resumo } from '../services/calc.js';
 const idx = indice([{ data: '2025-01-01', anual: 10 }], '2025-01-01', '2026-03-01');
 const dep = { cofre_id: 1, tipo: 'deposito', valor: 1000, data: '2025-01-01' };
 test('rende e tributa', () => { const r = resumo([dep], idx, '2026-03-01')[1]; assert(r.bruto > 100 && r.bruto < 130); assert(r.liquido < r.bruto); });

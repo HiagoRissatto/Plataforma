@@ -5,7 +5,7 @@
 3. `npm install && npm test`
 4. Desenvolvimento: `npm run dev` (http://localhost:5173). Produção: `npm run build && npm start` (porta 3000, atrás de HTTPS com NODE_ENV=production).
 ## Arquitetura
-React (web/src/App.jsx) → API Express (server/index.js) → PostgreSQL (server/schema.sql). Cálculo em server/calc.js.
+React (web/src) → API Express (server: routes, services, middlewares) → PostgreSQL (server/schema.sql). Cálculo em server/services/calc.js.
 - Valores no banco em NUMERIC; cálculo em centavos.
 - Cada escrita é uma transação que recalcula o histórico e recusa saldo negativo.
 - CDI: Banco Central, série 4389, guardado por data; sem internet vale a última taxa.

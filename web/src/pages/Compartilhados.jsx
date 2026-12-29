@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { Users, UserPlus, Copy, LogOut, X } from 'lucide-react';
-import { toast, confirmar } from './ui.jsx';
+import { toast, confirmar } from '../components/ui.jsx';
 export default function Compartilhados({ api, meus, brl, dt, recarregar }) {
   const [lista, set] = useState(null), [codigo, setC] = useState(''), [convite, setConv] = useState(null), [valor, setV] = useState({});
   const carregar = () => api('/compartilhados').then(set).catch(e => toast(e.message, true));

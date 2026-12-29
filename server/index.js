@@ -7,6 +7,7 @@ import { criarRota } from './utils/rota.js';
 import auth from './routes/auth.js';
 import compartilhados from './routes/compartilhados.js';
 import financeiro from './routes/financeiro.js';
+import extrato from './routes/extrato.js';
 import perfil from './routes/perfil.js';
 import admin from './routes/admin.js';
 const app = express(); app.set('trust proxy', 1); app.use(express.json({ limit: '20kb' }), cookie());
@@ -16,6 +17,7 @@ auth(app, rota); // rotas públicas primeiro
 app.use('/api', autenticar);
 compartilhados(app, rota);
 financeiro(app, rota);
+extrato(app, rota);
 perfil(app, rota);
 admin(app, rota);
 app.use(express.static('web/dist'));

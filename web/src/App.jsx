@@ -6,9 +6,10 @@ import Rendimento from './pages/Rendimento.jsx';
 import { Avisos, toast, confirmar } from './components/ui.jsx';
 import Compartilhados from './pages/Compartilhados.jsx';
 import Timeline from './components/Timeline.jsx';
+import Extratos from './pages/Extratos.jsx';
 import Painel from './pages/Painel.jsx';
 import Loading from './pages/Loading.jsx';
-import { LayoutDashboard, PiggyBank, List, Calculator, Settings, UserRound, TrendingUp, Moon, Sun, Users, Plus, Eye, EyeOff, Menu, CirclePlus, ShieldCheck } from 'lucide-react';
+import { LayoutDashboard, PiggyBank, List, Calculator, Settings, UserRound, TrendingUp, Moon, Sun, Users, Plus, Eye, EyeOff, Menu, CirclePlus, FileText, ShieldCheck } from 'lucide-react';
 import Auth from './pages/Auth.jsx';
 import Home from './pages/Home.jsx';
 import { Perfil } from './pages/Perfil.jsx';
@@ -21,7 +22,7 @@ import Relogio from './components/Relogio.jsx';
 import { api } from './services/api.js';
 import { brl, dt, quando, soma, setOculto } from './utils/format.js';
 import useHash from './hooks/useHash.js';
-const menu = [['Painel', LayoutDashboard], ['Cofrinhos', PiggyBank], ['Movimentações', List], ['Compartilhados', Users], ['Rendimento CDI', TrendingUp], ['Simulador', Calculator], ['Ajustes', Settings], ['Perfil', UserRound]];
+const menu = [['Painel', LayoutDashboard], ['Cofrinhos', PiggyBank], ['Movimentações', List], ['Extratos', FileText], ['Compartilhados', Users], ['Rendimento CDI', TrendingUp], ['Simulador', Calculator], ['Ajustes', Settings], ['Perfil', UserRound]];
 export default function App() {
   const [d, setD] = useState(null), [login, setL] = useState(false), [pg, setPg] = useState('Painel'), [modal, setM] = useState(null), [filtro, setF] = useState({});
   const [escuro, setE] = useState(() => { try { return localStorage.tema === 'escuro'; } catch { return false; } });
@@ -69,7 +70,7 @@ export default function App() {
       <div className="grid grid-cols-5 items-end">{[menu[0], menu[1], null, ['Movimentações', List], ['Mais', Menu]].map(item => {
         if (!item) return <motion.button key="novo" whileTap={{ scale: .85 }} aria-label="Nova movimentação" onClick={() => { setMais(false); mov(); }} className="justify-self-center -mt-6 mb-2 grid place-items-center w-14 h-14 rounded-full bg-amber-400 text-slate-900 shadow-lg border-4 border-indigo-950"><Plus size={28} /></motion.button>;
         const [n, I] = item, on = pg === n || (n === 'Mais' && mais);
-        return <button key={n} onClick={() => { n === 'Mais' ? setMais(!mais) : (setPg(n), setMais(false)); }} className={'grid justify-items-center gap-0.5 py-3 text-[11px] min-w-0 ' + (on ? 'text-amber-400 font-bold' : '')}><I size={22} /><span className="truncate max-w-full">{n === 'Movimentações' ? 'Extrato' : n}</span></button>;
+        return <button key={n} onClick={() => { n === 'Mais' ? setMais(!mais) : (setPg(n), setMais(false)); }} className={'grid justify-items-center gap-0.5 py-3 text-[11px] min-w-0 ' + (on ? 'text-amber-400 font-bold' : '')}><I size={22} /><span className="truncate max-w-full">{n === 'Movimentações' ? 'Histórico' : n}</span></button>;
       })}</div>
     </nav>
 
@@ -80,6 +81,7 @@ export default function App() {
       {pg === 'Painel' && <Painel {...{ d, ativos, brl, Num, Cofre, soma, salvar, oculto: escondido }} />}
       {pg === 'Administração' && d.admin && <Admin api={api} />}
       {pg === 'Compartilhados' && <Compartilhados api={api} meus={ativos} brl={brl} dt={dt} recarregar={load} />}
+      {pg === 'Extratos' && <Extratos hoje={d.hoje} cofres={d.cofres} />}
       {pg === 'Perfil' && <Perfil d={d} salvar={salvar} Form={Form} />}
       {pg === 'Cofrinhos' && <><div className="grid gap-4 md:grid-cols-2">{ativos.map(c => <div key={c.id}><Cofre c={c} brl={brl} Num={Num} /><div className="flex gap-4 p-2"><button onClick={() => cofre(c)}>Editar</button><button onClick={() => { setF({ cofre: c.id }); setPg('Movimentações'); }}>Histórico</button><button className="text-red-600" onClick={() => excluir('/cofres/' + c.id)}>Excluir</button></div></div>)}</div>{ativos.length < 2 && <button className="btn" onClick={() => cofre()}>Criar cofrinho</button>}</>}
       {pg === 'Rendimento CDI' && <Rendimento d={d} cofres={ativos} brl={brl} ajustar={() => setPg('Ajustes')} />}

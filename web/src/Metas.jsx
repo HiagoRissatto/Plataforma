@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
+import { confirmar, toast } from './ui.jsx';
 import { Target, Plus, Pencil, Trash2 } from 'lucide-react';
 const icones = ['🎯','🏠','🚗','🏍️','🚲','✈️','🏖️','🎓','📚','💻','📱','🎮','📷','🎸','🛟','🎁','💍','💐','🎂','❤️','👶','🐶','🐱','🏥','🦷','👟','👗','🛋️','🔧','🏋️','⚽','🎉','💰','📈','🚀','⭐'];
 export default function Metas({ metas, cofres, total, brl, hoje, salvar }) {
@@ -21,7 +22,7 @@ export default function Metas({ metas, cofres, total, brl, hoje, salvar }) {
       const saldo = m.cofre_id ? cofres.find(c => c.id === m.cofre_id)?.saldo ?? 0 : total, valor = +m.valor, p = Math.min(100, saldo / valor * 100);
       const dias = m.prazo ? Math.ceil((Date.parse(m.prazo) - Date.parse(hoje)) / 864e5) : null;
       return <motion.div layout key={m.id} className="rounded-xl bg-slate-50 dark:bg-slate-900 p-3">
-        <div className="flex justify-between gap-2"><b>{m.icone} {m.nome}</b><span className="flex gap-2"><button aria-label="Editar meta" onClick={() => { setErro(''); set({ ...m }); }}><Pencil size={16} /></button><button aria-label="Excluir meta" onClick={() => confirm('Excluir esta meta?') && salvar('/metas/' + m.id, undefined, 'DELETE').catch(e => alert(e.message))}><Trash2 size={16} /></button></span></div>
+        <div className="flex justify-between gap-2"><b>{m.icone} {m.nome}</b><span className="flex gap-2"><button aria-label="Editar meta" onClick={() => { setErro(''); set({ ...m }); }}><Pencil size={16} /></button><button aria-label="Excluir meta" onClick={async () => await confirmar(`Excluir a meta ${m.nome}?`) && salvar('/metas/' + m.id, undefined, 'DELETE').catch(e => toast(e.message, true))}><Trash2 size={16} /></button></span></div>
         <p className="text-sm">{brl(saldo)} de {brl(valor)} ({p.toFixed(1)}%)</p>
         <div className="h-3 my-2 rounded-full bg-slate-200 dark:bg-slate-700"><motion.div className="h-full rounded-full bg-amber-400" initial={{ width: 0 }} animate={{ width: p + '%' }} /></div>
         <p className="text-sm opacity-80">{p >= 100 ? '🎉 Meta atingida!' : dias === null ? `Faltam ${brl(valor - saldo)}` : dias > 0 ? `Faltam ${brl(valor - saldo)} em ${dias} dias, cerca de ${brl((valor - saldo) / dias)} por dia` : `Prazo encerrado. Faltam ${brl(valor - saldo)}`}</p>

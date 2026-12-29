@@ -6,12 +6,15 @@ import { Avatar, Festa, Perfil, Admin } from './Extras.jsx';
 import { flushSync } from 'react-dom';
 import Rendimento from './Rendimento.jsx';
 import Calendario from './Calendario.jsx';
+import { Avisos, toast, confirmar } from './ui.jsx';
+import Timeline from './Timeline.jsx';
 import Painel from './Painel.jsx';
 import Loading from './Loading.jsx';
-import { LayoutDashboard, PiggyBank, CalendarDays, List, Calculator, Settings, UserRound, TrendingUp, Moon, Sun, CirclePlus, ShieldCheck } from 'lucide-react';
+import { LayoutDashboard, PiggyBank, CalendarDays, List, Calculator, Settings, UserRound, TrendingUp, Moon, Sun, Eye, EyeOff, Menu, CirclePlus, ShieldCheck } from 'lucide-react';
 import './app.css';
 import Auth from './Auth.jsx';
-const brl = v => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+let oculto = false;
+const brl = v => oculto ? 'R$ ••••' : Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const dt = d => d.split('-').reverse().join('/');
 const quando = t => new Date(t).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });
 function Relogio() {
@@ -42,7 +45,11 @@ function App() {
   const [d, setD] = useState(null), [login, setL] = useState(false), [pg, setPg] = useState('Painel'), [modal, setM] = useState(null), [filtro, setF] = useState({});
   const [escuro, setE] = useState(() => { try { return localStorage.tema === 'escuro'; } catch { return false; } });
   const [sim, setS] = useState({ inicial: 1000, diario: 0, mensal: 200, meses: 12, cdi: '' });
-  const [falha, setFalha] = useState('');
+  const [falha, setFalha] = useState(''), [mais, setMais] = useState(false);
+  const [escondido, setOc] = useState(() => { try { return localStorage.oculto === '1'; } catch { return false; } });
+  const [paleta, setPal] = useState(() => { try { return localStorage.paleta || 'indigo'; } catch { return 'indigo'; } });
+  oculto = escondido;
+  useEffect(() => { document.documentElement.dataset.paleta = paleta; try { localStorage.paleta = paleta; localStorage.oculto = escondido ? '1' : ''; } catch {} }, [paleta, escondido]);
   const load = () => api('/dados').then(x => { setD(x); setL(false); }).catch(e => e.status === 401 ? setL(true) : setFalha(e.message));
   useEffect(() => { load(); }, []);
   useEffect(() => { document.documentElement.classList.toggle('dark', escuro); try { localStorage.tema = escuro ? 'escuro' : 'claro'; } catch {} }, [escuro]);
@@ -59,11 +66,12 @@ function App() {
   const proximo = Array.from({ length: 365 }, (_, i) => i + 1).find(n => doDia(n) < n);
   const passado = Math.max(0, Math.min(365, Math.floor((Date.parse(d.hoje) - Date.parse(d.inicio)) / 864e5) + 1));
   const previsto = passado * (passado + 1) / 2, feito = soma(d.movs.filter(m => m.dia), 'valor');
-  const salvar = async (url, body, method) => { await api(url, body, method); setM(null); await load(); };
-  const excluir = (url) => confirm('Confirmar exclusão?') && salvar(url, undefined, 'DELETE').catch(e => alert(e.message));
+  const salvar = async (url, body, method) => { await api(url, body, method); setM(null); await load();
+    toast(method === 'DELETE' ? 'Excluído' : url.startsWith('/movs') ? 'Movimentação salva' : 'Alterações salvas'); };
+  const excluir = async url => await confirmar('Confirmar exclusão?') && salvar(url, undefined, 'DELETE').catch(e => toast(e.message, true));
   const mov = (inicial = {}) => setM({ t: inicial.id ? 'Editar movimentação' : 'Registrar movimentação', inicial: { tipo: 'deposito', data: '', cofre_id: nomes[0]?.[0], destino_id: '0', ...inicial }, url: '/movs/' + (inicial.id ?? ''),
     campos: [['tipo', 'Tipo', '', [['deposito', 'Depósito'], ['retirada', 'Retirada'], ['transferencia', 'Transferência']]], ['cofre_id', 'Cofrinho', '', nomes], ['destino_id', 'Destino (só transferência)'], ['valor', 'Valor (R$)', 'number'], ['data', 'Data (vazio = hoje)', 'date'], ['dia', 'Dia do desafio (opcional)', 'number'], ['obs', 'Observação']] });
-  const cofre = c => setM({ t: c ? 'Editar cofrinho' : 'Novo cofrinho', inicial: c, url: '/cofres/' + (c?.id ?? ''), campos: [['nome', 'Nome'], ['descricao', 'Descrição'], ['meta', 'Meta (R$)', 'number']] });
+  const cofre = c => setM({ t: c ? 'Editar cofrinho' : 'Novo cofrinho', inicial: { cor: '#6366f1', icone: '🐷', ...c }, url: '/cofres/' + (c?.id ?? ''), campos: [['nome', 'Nome'], ['descricao', 'Descrição'], ['meta', 'Meta (R$)', 'number'], ['cor', 'Cor', '', [['#6366f1', 'Roxo'], ['#10b981', 'Verde'], ['#f43f5e', 'Rosa'], ['#0ea5e9', 'Azul'], ['#f97316', 'Laranja']]], ['icone', 'Ícone', '', ['🐷', '🎁', '✈️', '🏠', '🚗', '🎓', '🛟', '❤️'].map(i => [i, i])]] });
   const taxa = sim.cdi === '' ? d.taxa?.anual ?? 0 : +sim.cdi;
   const simular = () => {
     const dias = Math.round(Math.min(600, +sim.meses) * 21), fator = (1 + taxa / 100) ** (1 / 252); let lotes = [[+sim.inicial, 0]];
@@ -74,14 +82,19 @@ function App() {
   };
   const cards = a => <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">{a.map(([t, v]) => <div className="box" key={t}><p className="text-sm opacity-70">{t}</p><p className="text-xl font-bold"><Num v={v} /></p></div>)}</div>;
   return <MotionConfig reducedMotion="user"><div className="md:flex min-h-screen">
-    <nav className="flex md:flex-col gap-1 p-2 overflow-x-auto bg-indigo-950 text-white md:w-52">{[...menu, ...(d.admin ? [['Administração', ShieldCheck]] : [])].map(([n, I], i) => <motion.button key={n} onClick={() => setPg(n)} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * .05 }} whileHover={{ x: 5 }} whileTap={{ scale: .95 }} className={'group relative shrink-0 rounded-lg px-3 py-2 text-left ' + (pg === n ? 'text-slate-900' : 'hover:bg-white/10')}>
+    <nav className="hidden md:flex flex-col gap-1 p-2 bg-indigo-950 text-white w-56 shrink-0">{[...menu, ...(d.admin ? [['Administração', ShieldCheck]] : [])].map(([n, I], i) => <motion.button key={n} onClick={() => setPg(n)} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * .05 }} whileHover={{ x: 5 }} whileTap={{ scale: .95 }} className={'group relative shrink-0 rounded-lg px-3 py-2 text-left ' + (pg === n ? 'text-slate-900' : 'hover:bg-white/10')}>
       {pg === n && <motion.span layoutId="ativo" className="absolute inset-0 rounded-lg bg-amber-400" transition={{ type: 'spring', duration: .5 }} />}
       <span className="relative flex gap-2 items-center"><I size={18} className="transition-transform group-hover:rotate-12 group-hover:scale-125" />{n}</span></motion.button>)}</nav>
-    <motion.main key={pg} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex-1 p-4 grid gap-4 content-start min-w-0">
+    <nav aria-label="Menu" className="md:hidden fixed inset-x-0 bottom-0 z-20 bg-indigo-950 text-white" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      {mais && <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="grid grid-cols-3 gap-2 p-3 border-b border-white/15">{[...menu.slice(4), ...(d.admin ? [['Administração', ShieldCheck]] : [])].map(([n, I]) => <button key={n} onClick={() => { setPg(n); setMais(false); }} className={'grid justify-items-center gap-1 rounded-lg p-2 text-xs ' + (pg === n ? 'bg-amber-400 text-slate-900' : '')}><I size={20} />{n}</button>)}</motion.div>}
+      <div className="grid grid-cols-5">{[...menu.slice(0, 4), ['Mais', Menu]].map(([n, I]) => <button key={n} onClick={() => { n === 'Mais' ? setMais(!mais) : (setPg(n), setMais(false)); }} className={'grid justify-items-center gap-0.5 py-2 text-[11px] min-w-0 ' + (pg === n || (n === 'Mais' && mais) ? 'text-amber-400 font-bold' : '')}><I size={22} /><span className="truncate max-w-full">{n === 'Movimentações' ? 'Extrato' : n}</span></button>)}</div>
+    </nav>
+
+    <motion.main key={pg} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex-1 p-4 grid gap-4 content-start min-w-0 pb-24 md:pb-4">
       <div className="flex flex-wrap justify-between items-center gap-2"><p className="flex gap-2 items-center text-xl font-black text-indigo-600 dark:text-indigo-300"><PiggyBank className="text-amber-500" size={28} />Cofrinho 365</p>
         <button aria-label="Editar perfil" className="flex gap-2 items-center font-semibold" onClick={() => setPg('Perfil')}><Avatar d={d} />{d.nome || 'Adicione seu nome'}</button></div>
-      <header className="flex flex-wrap justify-between items-center gap-2"><h1 className="text-2xl font-black">{pg}</h1><div className="flex gap-2 items-center"><Relogio /><button className="btn flex items-center gap-2 text-left" onClick={() => mov()}><CirclePlus size={24} /><span className="leading-tight">Nova movimentação<small className="hidden sm:block font-normal opacity-80">Depositar, retirar ou transferir</small></span></button><button aria-label="Alternar tema" onClick={trocarTema}><motion.span key={String(escuro)} className="block" initial={{ rotate: -180, scale: 0 }} animate={{ rotate: 0, scale: 1 }}>{escuro ? <Sun /> : <Moon />}</motion.span></button></div></header>
-      {pg === 'Painel' && <Painel {...{ d, ativos, brl, Num, Cofre, soma, previsto, feito, proximo, doDia, salvar }} />}
+      <header className="flex flex-wrap justify-between items-center gap-2"><h1 className="text-2xl font-black">{pg}</h1><div className="flex gap-2 items-center"><Relogio /><button className="btn flex items-center gap-2 text-left" onClick={() => mov()}><CirclePlus size={24} /><span className="leading-tight">Nova movimentação<small className="hidden sm:block font-normal opacity-80">Depositar, retirar ou transferir</small></span></button><button aria-label={escondido ? 'Mostrar valores' : 'Ocultar valores'} onClick={() => setOc(!escondido)}>{escondido ? <EyeOff /> : <Eye />}</button><button aria-label="Alternar tema" onClick={trocarTema}><motion.span key={String(escuro)} className="block" initial={{ rotate: -180, scale: 0 }} animate={{ rotate: 0, scale: 1 }}>{escuro ? <Sun /> : <Moon />}</motion.span></button></div></header>
+      {pg === 'Painel' && <Painel {...{ d, ativos, brl, Num, Cofre, soma, previsto, feito, proximo, doDia, salvar, oculto: escondido }} />}
       {pg === 'Administração' && d.admin && <Admin api={api} />}
       {pg === 'Perfil' && <Perfil d={d} salvar={salvar} Form={Form} />}
       {pg === 'Cofrinhos' && <><div className="grid gap-4 md:grid-cols-2">{ativos.map(c => <div key={c.id}><Cofre c={c} brl={brl} Num={Num} /><div className="flex gap-4 p-2"><button onClick={() => cofre(c)}>Editar</button><button onClick={() => { setF({ cofre: c.id }); setPg('Movimentações'); }}>Histórico</button><button className="text-red-600" onClick={() => excluir('/cofres/' + c.id)}>Excluir</button></div></div>)}</div>{ativos.length < 2 && <button className="btn" onClick={() => cofre()}>Criar cofrinho</button>}</>}
@@ -89,10 +102,10 @@ function App() {
       {pg === 'Rendimento CDI' && <Rendimento d={d} cofres={ativos} brl={brl} ajustar={() => setPg('Ajustes')} />}
       {pg === 'Movimentações' && <><div className="grid grid-cols-2 md:grid-cols-5 gap-2">{[['de', 'De', 'date'], ['ate', 'Até', 'date'], ['min', 'Valor mínimo', 'number']].map(([k, t, ty]) => <label key={k}>{t}<input type={ty} value={filtro[k] ?? ''} onChange={e => setF({ ...filtro, [k]: e.target.value })} /></label>)}
         {[['cofre', 'Cofrinho', d.cofres.map(c => [c.id, c.nome])], ['tipo', 'Tipo', ['deposito', 'retirada', 'transferencia'].map(x => [x, x])]].map(([k, t, o]) => <label key={k}>{t}<select value={filtro[k] ?? ''} onChange={e => setF({ ...filtro, [k]: e.target.value })}><option value="">Todos</option>{o.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>)}</div>
-        {d.movs.filter(m => (!filtro.de || m.data >= filtro.de) && (!filtro.ate || m.data <= filtro.ate) && (!filtro.min || +m.valor >= +filtro.min) && (!filtro.tipo || m.tipo === filtro.tipo) && (!filtro.cofre || [m.cofre_id, m.destino_id].includes(+filtro.cofre))).reverse().map(m => <div key={m.id} className="box flex flex-wrap justify-between gap-2"><span>{dt(m.data)}, {m.criado_em && `registrado em ${quando(m.criado_em)}, `}{m.tipo}, {d.cofres.find(c => c.id === m.cofre_id)?.nome}{m.destino_id && ' para ' + d.cofres.find(c => c.id === m.destino_id)?.nome}{m.dia && `, dia ${m.dia}`} {m.obs}</span><span className="flex gap-3"><b>{brl(m.valor)}</b><button onClick={() => mov({ ...m, dia: m.dia ?? '', destino_id: m.destino_id ?? '0' })}>Editar</button><button className="text-red-600" onClick={() => excluir('/movs/' + m.id)}>Excluir</button></span></div>)}</>}
+        <Timeline movs={d.movs.filter(m => (!filtro.de || m.data >= filtro.de) && (!filtro.ate || m.data <= filtro.ate) && (!filtro.min || +m.valor >= +filtro.min) && (!filtro.tipo || m.tipo === filtro.tipo) && (!filtro.cofre || [m.cofre_id, m.destino_id].includes(+filtro.cofre))).reverse()} cofres={d.cofres} brl={brl} dt={dt} quando={quando} editar={m => mov({ ...m, dia: m.dia ?? '', destino_id: m.destino_id ?? '0' })} excluir={m => excluir('/movs/' + m.id)} /></>}
       {pg === 'Simulador' && <><div className="box grid gap-2 md:grid-cols-5">{[['inicial', 'Valor inicial'], ['diario', 'Por dia útil'], ['mensal', 'Por mês'], ['meses', 'Prazo (meses)'], ['cdi', 'CDI anual %']].map(([k, t]) => <label key={k}>{t}<input type="number" min="0" placeholder={k === 'cdi' ? d.taxa?.anual : ''} value={sim[k]} onChange={e => setS({ ...sim, [k]: e.target.value })} /></label>)}</div>{cards(simular())}</>}
-      {pg === 'Ajustes' && <div className="box max-w-sm grid gap-4"><Form key={d.taxa?.em} inicial={{ anual: d.taxa?.anual ?? '' }} campos={[['anual', 'Taxa CDI anual (%)', 'number']]} acao="Salvar taxa" enviar={f => salvar('/taxa', f)} />
-        {d.taxa && <p className="text-sm">{d.taxa.fonte}, {quando(d.taxa.em)}</p>}{d.taxa?.manual && <button onClick={() => salvar('/taxa', { anual: null }).catch(e => alert(e.message))}>Voltar à taxa automática</button>}<Form inicial={{ inicio: d.inicio }} campos={[['inicio', 'Data do dia 1 do desafio', 'date']]} acao="Salvar data" enviar={f => salvar('/inicio', f)} /><button className="mt-4" onClick={async () => { await api('/sair', {}); setPg('Painel'); setD(null); setL(true); }}>Sair da conta</button></div>}
+      {pg === 'Ajustes' && <div className="box max-w-sm grid gap-4"><fieldset><legend className="font-bold mb-2">Cor do site</legend><div className="flex gap-3">{[['indigo', '#6366f1'], ['esmeralda', '#10b981'], ['rosa', '#f43f5e'], ['oceano', '#0ea5e9']].map(([n, c]) => <button key={n} aria-label={n} aria-pressed={paleta === n} onClick={() => setPal(n)} className={'w-10 h-10 rounded-full ' + (paleta === n ? 'ring-4 ring-amber-400' : '')} style={{ background: c }} />)}</div></fieldset><Form key={d.taxa?.em} inicial={{ anual: d.taxa?.anual ?? '' }} campos={[['anual', 'Taxa CDI anual (%)', 'number']]} acao="Salvar taxa" enviar={f => salvar('/taxa', f)} />
+        {d.taxa && <p className="text-sm">{d.taxa.fonte}, {quando(d.taxa.em)}</p>}{d.taxa?.manual && <button onClick={() => salvar('/taxa', { anual: null }).catch(e => toast(e.message, true))}>Voltar à taxa automática</button>}<Form inicial={{ inicio: d.inicio }} campos={[['inicio', 'Data do dia 1 do desafio', 'date']]} acao="Salvar data" enviar={f => salvar('/inicio', f)} /><button className="mt-4" onClick={async () => { await api('/sair', {}); setPg('Painel'); setD(null); setL(true); }}>Sair da conta</button></div>}
     </motion.main></div>
     {modal && <div className="fixed inset-0 bg-black/60 grid place-items-center p-4 z-10" onClick={() => setM(null)}><motion.div initial={{ scale: .9 }} animate={{ scale: 1 }} className="box w-full max-w-md max-h-[90vh] overflow-auto" onClick={e => e.stopPropagation()}>{modal.url.startsWith('/movs/') ? <Movimento inicial={modal.inicial} cofres={ativos} brl={brl} fechar={() => setM(null)} enviar={f => salvar(modal.url, f)} />
       : <><h2 className="font-bold">{modal.t}</h2><Form inicial={modal.inicial} acao="Salvar" enviar={f => salvar(modal.url, f)} campos={modal.campos} /></>}
@@ -100,4 +113,4 @@ function App() {
     <Festa d={d} />
   </MotionConfig>;
 }
-createRoot(document.getElementById('root')).render(<App />);
+createRoot(document.getElementById('root')).render(<><App /><MotionConfig reducedMotion="user"><Avisos /></MotionConfig></>);

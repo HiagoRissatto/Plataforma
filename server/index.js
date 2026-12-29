@@ -110,11 +110,12 @@ async function tx(uid, f) {
 }
 const ativo = async (c, id, uid) => ensure((await c.query('select 1 from cofres where id=$1 and user_id=$2 and not arquivado', [id, uid])).rowCount, 'Cofrinho inválido');
 rota('post', '/cofres/:id?', q => tx(q.uid, async c => {
+  const cor = /^#[0-9a-f]{6}$/i.test(q.body.cor) ? q.body.cor : '#6366f1', icone = String(q.body.icone || '🐷').slice(0, 8);
   const { nome, descricao = '', meta } = q.body, v = [String(nome ?? '').trim().slice(0, 60), String(descricao ?? '').slice(0, 200), Number(meta)];
   ensure(v[0] && v[2] > 0 && v[2] < 1e10, 'Informe nome e meta');
-  if (q.params.id) return c.query('update cofres set nome=$1,descricao=$2,meta=$3 where id=$4 and user_id=$5', [...v, +q.params.id, q.uid]);
+  if (q.params.id) return c.query('update cofres set nome=$1,descricao=$2,meta=$3,cor=$6,icone=$7 where id=$4 and user_id=$5', [...v, +q.params.id, q.uid, cor, icone]);
   ensure((await c.query('select 1 from cofres where user_id=$1 and not arquivado', [q.uid])).rowCount < 2, 'Máximo de dois cofrinhos');
-  await c.query('insert into cofres(nome,descricao,meta,user_id) values($1,$2,$3,$4)', [...v, q.uid]);
+  await c.query('insert into cofres(nome,descricao,meta,user_id,cor,icone) values($1,$2,$3,$4,$5,$6)', [...v, q.uid, cor, icone]);
 }));
 rota('delete', '/cofres/:id', q => tx(q.uid, async c => {
   const x = (await ler(c, q.uid)).cofres.find(k => k.id === +q.params.id);

@@ -5,3 +5,6 @@ body{@apply bg-sky-50 text-slate-900 dark:bg-slate-900 dark:text-slate-100}
 input,select{@apply rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 w-full}
 .btn{@apply rounded-lg bg-indigo-700 text-white px-4 py-2 font-semibold hover:bg-indigo-600 active:scale-95 transition}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+[data-paleta=esmeralda]{--color-indigo-100:#d1fae5;--color-indigo-200:#a7f3d0;--color-indigo-300:#6ee7b7;--color-indigo-400:#34d399;--color-indigo-500:#10b981;--color-indigo-600:#059669;--color-indigo-700:#047857;--color-indigo-950:#022c22}
+[data-paleta=rosa]{--color-indigo-100:#ffe4e6;--color-indigo-200:#fecdd3;--color-indigo-300:#fda4af;--color-indigo-400:#fb7185;--color-indigo-500:#f43f5e;--color-indigo-600:#e11d48;--color-indigo-700:#be123c;--color-indigo-950:#4c0519}
+[data-paleta=oceano]{--color-indigo-100:#e0f2fe;--color-indigo-200:#bae6fd;--color-indigo-300:#7dd3fc;--color-indigo-400:#38bdf8;--color-indigo-500:#0ea5e9;--color-indigo-600:#0284c7;--color-indigo-700:#0369a1;--color-indigo-950:#082f49}

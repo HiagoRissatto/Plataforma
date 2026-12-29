@@ -16,3 +16,6 @@ alter table users add column if not exists versao int not null default 0;
 alter table users add column if not exists ultimo_acesso timestamptz;
 alter table users add column if not exists criado_em timestamptz;
 alter table users alter column criado_em set default now();
+
+alter table cofres add column if not exists cor text not null default '#6366f1';
+alter table cofres add column if not exists icone text not null default '🐷';

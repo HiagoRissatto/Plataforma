@@ -8,6 +8,7 @@ import Compartilhados from './pages/Compartilhados.jsx';
 import Timeline from './components/Timeline.jsx';
 import Extratos from './pages/Extratos.jsx';
 import Painel from './pages/Painel.jsx';
+import logo from './assets/logo.png';
 import Loading from './pages/Loading.jsx';
 import { LayoutDashboard, PiggyBank, List, Calculator, Settings, UserRound, TrendingUp, Moon, Sun, Users, Plus, Eye, EyeOff, Menu, CirclePlus, FileText, LogOut, ShieldCheck } from 'lucide-react';
 import Auth from './pages/Auth.jsx';
@@ -18,7 +19,6 @@ import { Festa } from './components/Festa.jsx';
 import { Avatar } from './components/Avatar.jsx';
 import Num from './components/Num.jsx';
 import Form from './components/Form.jsx';
-import Relogio from './components/Relogio.jsx';
 import { api } from './services/api.js';
 import { brl, dt, quando, soma, setOculto } from './utils/format.js';
 import useHash from './hooks/useHash.js';
@@ -80,9 +80,19 @@ export default function App() {
     </nav>
 
     <motion.main key={pg} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex-1 p-3 md:p-4 grid grid-cols-1 gap-4 content-start min-w-0 pb-28 md:pb-4">
-      <div className="flex flex-wrap justify-between items-center gap-2"><p className="flex gap-2 items-center text-xl font-black text-indigo-600 dark:text-indigo-300"><PiggyBank className="text-amber-500" size={28} />Cofrinho 365</p>
-        <button aria-label="Editar perfil" className="flex gap-2 items-center font-semibold" onClick={() => setPg('Perfil')}><Avatar d={d} />{d.nome || 'Adicione seu nome'}</button></div>
-      <header className="flex flex-wrap justify-between items-center gap-2"><h1 className="text-2xl font-black">{pg}</h1><div className="flex gap-2 items-center"><span className="hidden md:inline"><Relogio /></span><button className="btn hidden md:flex items-center gap-2 text-left" onClick={() => mov()}><CirclePlus size={24} /><span className="leading-tight">Nova movimentação<small className="hidden sm:block font-normal opacity-80">Depositar, retirar ou transferir</small></span></button><button aria-label={escondido ? 'Mostrar valores' : 'Ocultar valores'} onClick={() => setOc(!escondido)}>{escondido ? <EyeOff /> : <Eye />}</button><button aria-label="Alternar tema" onClick={trocarTema}><motion.span key={String(escuro)} className="block" initial={{ rotate: -180, scale: 0 }} animate={{ rotate: 0, scale: 1 }}>{escuro ? <Sun /> : <Moon />}</motion.span></button><motion.button whileHover={{ x: 2 }} whileTap={{ scale: .9 }} className="flex items-center gap-1 rounded-lg px-2 py-1 font-semibold text-red-600 dark:text-red-400" onClick={sair}><LogOut size={20} />Sair</motion.button></div></header>
+      <header className="rounded-2xl border border-white/10 bg-gradient-to-br from-[#090f1f] to-[#0f1a2e] text-white shadow-lg">
+        <div className="flex justify-between items-center gap-3 px-4 py-3 border-b border-white/10">
+          <p className="flex gap-2 items-center text-lg md:text-xl font-black shrink-0"><img src={logo} alt="" className="w-8" />Cofrinho 365</p>
+          <button aria-label="Editar perfil" className="flex gap-2 items-center font-semibold min-w-0 rounded-full border border-white/15 bg-white/5 py-1 pl-1 pr-3 hover:bg-white/15" onClick={() => setPg('Perfil')}><Avatar d={d} /><span className="truncate">{d.nome || 'Adicione seu nome'}</span></button>
+        </div>
+        <div className="flex flex-wrap justify-between items-center gap-3 px-4 py-3">
+          <h1 className="text-2xl font-black">{pg}</h1>
+          <div className="flex flex-wrap gap-2 items-center">
+            <motion.button whileHover={{ scale: 1.03 }} whileTap={{ scale: .96 }} className="hidden md:flex items-center gap-2 h-11 rounded-xl bg-[#00c853] px-4 font-bold text-slate-950" onClick={() => mov()}><CirclePlus size={20} />Nova movimentação</motion.button>
+            <button className="grid place-items-center w-11 h-11 rounded-xl border border-white/15 bg-white/5 hover:bg-white/15" aria-label={escondido ? 'Mostrar valores' : 'Ocultar valores'} onClick={() => setOc(!escondido)}>{escondido ? <EyeOff /> : <Eye />}</button><button className="grid place-items-center w-11 h-11 rounded-xl border border-white/15 bg-white/5 hover:bg-white/15" aria-label="Alternar tema" onClick={trocarTema}><motion.span key={String(escuro)} className="block" initial={{ rotate: -180, scale: 0 }} animate={{ rotate: 0, scale: 1 }}>{escuro ? <Sun /> : <Moon />}</motion.span></button><motion.button whileHover={{ y: -1 }} whileTap={{ scale: .9 }} className="flex items-center gap-2 h-11 rounded-xl border border-red-400/30 px-3 font-semibold text-red-400 hover:bg-red-500/10" onClick={sair}><LogOut size={20} />Sair</motion.button>
+          </div>
+        </div>
+      </header>
       {pg === 'Painel' && <Painel {...{ d, ativos, brl, Num, Cofre, soma, salvar, oculto: escondido }} />}
       {pg === 'Administração' && d.admin && <Admin api={api} />}
       {pg === 'Compartilhados' && <Compartilhados api={api} meus={ativos} brl={brl} dt={dt} recarregar={load} />}

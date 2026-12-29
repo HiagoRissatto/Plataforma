@@ -16,6 +16,7 @@ function Demo() {
     <motion.img src={logo} alt="" className="mx-auto w-32 md:w-36" initial={{ opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .5 }} />
     <p className="mt-3 text-4xl font-black tabular-nums">{v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}</p>
     <div aria-hidden className="mt-5 flex h-28 items-end gap-2">{[25, 35, 45, 55, 70, 82, 100].map((h, i) => <motion.span key={h} className="flex-1 origin-bottom rounded-t bg-[#00c853]" style={{ height: h + '%' }} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ delay: .7 + i * .15 }} />)}</div>
+    <figcaption className="mt-2 text-sm text-slate-400">Exemplo ilustrativo</figcaption>
   </motion.figure>;
 }
 export default function Home() {

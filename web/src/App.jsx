@@ -7,10 +7,11 @@ import { flushSync } from 'react-dom';
 import Rendimento from './Rendimento.jsx';
 import Calendario from './Calendario.jsx';
 import { Avisos, toast, confirmar } from './ui.jsx';
+import Compartilhados from './Compartilhados.jsx';
 import Timeline from './Timeline.jsx';
 import Painel from './Painel.jsx';
 import Loading from './Loading.jsx';
-import { LayoutDashboard, PiggyBank, CalendarDays, List, Calculator, Settings, UserRound, TrendingUp, Moon, Sun, Eye, EyeOff, Menu, CirclePlus, ShieldCheck } from 'lucide-react';
+import { LayoutDashboard, PiggyBank, CalendarDays, List, Calculator, Settings, UserRound, TrendingUp, Moon, Sun, Users, Plus, Eye, EyeOff, Menu, CirclePlus, ShieldCheck } from 'lucide-react';
 import './app.css';
 import Auth from './Auth.jsx';
 let oculto = false;
@@ -30,7 +31,7 @@ async function api(url, body, method = body ? 'POST' : 'GET') {
 function Num({ v }) {
   const [n, set] = useState(0), calmo = useReducedMotion();
   useEffect(() => { if (calmo) return set(v); const a = animate(0, v, { duration: .7, onUpdate: set }); return () => a.stop(); }, [v]);
-  return <span className="tabular-nums">{brl(n)}</span>;
+  return <motion.span key={String(oculto)} initial={{ opacity: 0, filter: 'blur(12px)', rotateX: 90 }} animate={{ opacity: 1, filter: 'blur(0px)', rotateX: 0 }} transition={{ duration: .45 }} className="inline-block tabular-nums">{brl(n)}</motion.span>;
 }
 function Form({ campos, inicial = {}, acao, enviar }) {
   const [f, set] = useState(inicial), [erro, setErro] = useState(''), [ocupado, setO] = useState(false);
@@ -40,7 +41,7 @@ function Form({ campos, inicial = {}, acao, enviar }) {
         : <input type={tipo} step="0.01" value={f[k] ?? ''} required={!['obs', 'descricao', 'dia', 'data'].includes(k)} onChange={e => set({ ...f, [k]: e.target.value })} />}</label>)}
     {erro && <p role="alert" className="text-red-600">{erro}</p>}<button className="btn" disabled={ocupado}>{acao}</button></form>;
 }
-const menu = [['Painel', LayoutDashboard], ['Cofrinhos', PiggyBank], ['Desafio', CalendarDays], ['Movimentações', List], ['Rendimento CDI', TrendingUp], ['Simulador', Calculator], ['Ajustes', Settings], ['Perfil', UserRound]];
+const menu = [['Painel', LayoutDashboard], ['Cofrinhos', PiggyBank], ['Desafio', CalendarDays], ['Movimentações', List], ['Compartilhados', Users], ['Rendimento CDI', TrendingUp], ['Simulador', Calculator], ['Ajustes', Settings], ['Perfil', UserRound]];
 function App() {
   const [d, setD] = useState(null), [login, setL] = useState(false), [pg, setPg] = useState('Painel'), [modal, setM] = useState(null), [filtro, setF] = useState({});
   const [escuro, setE] = useState(() => { try { return localStorage.tema === 'escuro'; } catch { return false; } });
@@ -85,17 +86,23 @@ function App() {
     <nav className="hidden md:flex flex-col gap-1 p-2 bg-indigo-950 text-white w-56 shrink-0">{[...menu, ...(d.admin ? [['Administração', ShieldCheck]] : [])].map(([n, I], i) => <motion.button key={n} onClick={() => setPg(n)} initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * .05 }} whileHover={{ x: 5 }} whileTap={{ scale: .95 }} className={'group relative shrink-0 rounded-lg px-3 py-2 text-left ' + (pg === n ? 'text-slate-900' : 'hover:bg-white/10')}>
       {pg === n && <motion.span layoutId="ativo" className="absolute inset-0 rounded-lg bg-amber-400" transition={{ type: 'spring', duration: .5 }} />}
       <span className="relative flex gap-2 items-center"><I size={18} className="transition-transform group-hover:rotate-12 group-hover:scale-125" />{n}</span></motion.button>)}</nav>
-    <nav aria-label="Menu" className="md:hidden fixed inset-x-0 bottom-0 z-20 bg-indigo-950 text-white" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-      {mais && <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="grid grid-cols-3 gap-2 p-3 border-b border-white/15">{[...menu.slice(4), ...(d.admin ? [['Administração', ShieldCheck]] : [])].map(([n, I]) => <button key={n} onClick={() => { setPg(n); setMais(false); }} className={'grid justify-items-center gap-1 rounded-lg p-2 text-xs ' + (pg === n ? 'bg-amber-400 text-slate-900' : '')}><I size={20} />{n}</button>)}</motion.div>}
-      <div className="grid grid-cols-5">{[...menu.slice(0, 4), ['Mais', Menu]].map(([n, I]) => <button key={n} onClick={() => { n === 'Mais' ? setMais(!mais) : (setPg(n), setMais(false)); }} className={'grid justify-items-center gap-0.5 py-2 text-[11px] min-w-0 ' + (pg === n || (n === 'Mais' && mais) ? 'text-amber-400 font-bold' : '')}><I size={22} /><span className="truncate max-w-full">{n === 'Movimentações' ? 'Extrato' : n}</span></button>)}</div>
+    {mais && <div className="md:hidden fixed inset-0 z-10 bg-black/60" onClick={() => setMais(false)} />}
+    <nav aria-label="Menu" className="md:hidden fixed inset-x-0 bottom-0 z-20 rounded-t-3xl bg-indigo-950 text-white shadow-2xl" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
+      {mais && <motion.div initial={{ y: 30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="grid grid-cols-3 gap-2 p-4 border-b border-white/15 max-h-[60vh] overflow-auto">{[...menu.slice(2), ...(d.admin ? [['Administração', ShieldCheck]] : [])].filter(([n]) => n !== 'Movimentações').map(([n, I]) => <button key={n} onClick={() => { setPg(n); setMais(false); }} className={'grid justify-items-center content-start gap-1 rounded-2xl p-3 text-xs text-center ' + (pg === n ? 'bg-amber-400 text-slate-900 font-bold' : 'bg-white/10')}><I size={24} />{n}</button>)}</motion.div>}
+      <div className="grid grid-cols-5 items-end">{[menu[0], menu[1], null, ['Movimentações', List], ['Mais', Menu]].map(item => {
+        if (!item) return <motion.button key="novo" whileTap={{ scale: .85 }} aria-label="Nova movimentação" onClick={() => { setMais(false); mov(); }} className="justify-self-center -mt-6 mb-2 grid place-items-center w-14 h-14 rounded-full bg-amber-400 text-slate-900 shadow-lg border-4 border-indigo-950"><Plus size={28} /></motion.button>;
+        const [n, I] = item, on = pg === n || (n === 'Mais' && mais);
+        return <button key={n} onClick={() => { n === 'Mais' ? setMais(!mais) : (setPg(n), setMais(false)); }} className={'grid justify-items-center gap-0.5 py-3 text-[11px] min-w-0 ' + (on ? 'text-amber-400 font-bold' : '')}><I size={22} /><span className="truncate max-w-full">{n === 'Movimentações' ? 'Extrato' : n}</span></button>;
+      })}</div>
     </nav>
 
-    <motion.main key={pg} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex-1 p-4 grid gap-4 content-start min-w-0 pb-24 md:pb-4">
+    <motion.main key={pg} initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="flex-1 p-3 md:p-4 grid grid-cols-1 gap-4 content-start min-w-0 pb-28 md:pb-4">
       <div className="flex flex-wrap justify-between items-center gap-2"><p className="flex gap-2 items-center text-xl font-black text-indigo-600 dark:text-indigo-300"><PiggyBank className="text-amber-500" size={28} />Cofrinho 365</p>
         <button aria-label="Editar perfil" className="flex gap-2 items-center font-semibold" onClick={() => setPg('Perfil')}><Avatar d={d} />{d.nome || 'Adicione seu nome'}</button></div>
-      <header className="flex flex-wrap justify-between items-center gap-2"><h1 className="text-2xl font-black">{pg}</h1><div className="flex gap-2 items-center"><Relogio /><button className="btn flex items-center gap-2 text-left" onClick={() => mov()}><CirclePlus size={24} /><span className="leading-tight">Nova movimentação<small className="hidden sm:block font-normal opacity-80">Depositar, retirar ou transferir</small></span></button><button aria-label={escondido ? 'Mostrar valores' : 'Ocultar valores'} onClick={() => setOc(!escondido)}>{escondido ? <EyeOff /> : <Eye />}</button><button aria-label="Alternar tema" onClick={trocarTema}><motion.span key={String(escuro)} className="block" initial={{ rotate: -180, scale: 0 }} animate={{ rotate: 0, scale: 1 }}>{escuro ? <Sun /> : <Moon />}</motion.span></button></div></header>
+      <header className="flex flex-wrap justify-between items-center gap-2"><h1 className="text-2xl font-black">{pg}</h1><div className="flex gap-2 items-center"><span className="hidden md:inline"><Relogio /></span><button className="btn hidden md:flex items-center gap-2 text-left" onClick={() => mov()}><CirclePlus size={24} /><span className="leading-tight">Nova movimentação<small className="hidden sm:block font-normal opacity-80">Depositar, retirar ou transferir</small></span></button><button aria-label={escondido ? 'Mostrar valores' : 'Ocultar valores'} onClick={() => setOc(!escondido)}>{escondido ? <EyeOff /> : <Eye />}</button><button aria-label="Alternar tema" onClick={trocarTema}><motion.span key={String(escuro)} className="block" initial={{ rotate: -180, scale: 0 }} animate={{ rotate: 0, scale: 1 }}>{escuro ? <Sun /> : <Moon />}</motion.span></button></div></header>
       {pg === 'Painel' && <Painel {...{ d, ativos, brl, Num, Cofre, soma, previsto, feito, proximo, doDia, salvar, oculto: escondido }} />}
       {pg === 'Administração' && d.admin && <Admin api={api} />}
+      {pg === 'Compartilhados' && <Compartilhados api={api} meus={ativos} brl={brl} dt={dt} recarregar={load} />}
       {pg === 'Perfil' && <Perfil d={d} salvar={salvar} Form={Form} />}
       {pg === 'Cofrinhos' && <><div className="grid gap-4 md:grid-cols-2">{ativos.map(c => <div key={c.id}><Cofre c={c} brl={brl} Num={Num} /><div className="flex gap-4 p-2"><button onClick={() => cofre(c)}>Editar</button><button onClick={() => { setF({ cofre: c.id }); setPg('Movimentações'); }}>Histórico</button><button className="text-red-600" onClick={() => excluir('/cofres/' + c.id)}>Excluir</button></div></div>)}</div>{ativos.length < 2 && <button className="btn" onClick={() => cofre()}>Criar cofrinho</button>}</>}
       {pg === 'Desafio' && <Calendario inicio={d.inicio} hoje={d.hoje} doDia={doDia} brl={brl} registrar={(dia, falta) => mov({ dia, valor: falta || '' })} />}
@@ -107,7 +114,7 @@ function App() {
       {pg === 'Ajustes' && <div className="box max-w-sm grid gap-4"><fieldset><legend className="font-bold mb-2">Cor do site</legend><div className="flex gap-3">{[['indigo', '#6366f1'], ['esmeralda', '#10b981'], ['rosa', '#f43f5e'], ['oceano', '#0ea5e9']].map(([n, c]) => <button key={n} aria-label={n} aria-pressed={paleta === n} onClick={() => setPal(n)} className={'w-10 h-10 rounded-full ' + (paleta === n ? 'ring-4 ring-amber-400' : '')} style={{ background: c }} />)}</div></fieldset><Form key={d.taxa?.em} inicial={{ anual: d.taxa?.anual ?? '' }} campos={[['anual', 'Taxa CDI anual (%)', 'number']]} acao="Salvar taxa" enviar={f => salvar('/taxa', f)} />
         {d.taxa && <p className="text-sm">{d.taxa.fonte}, {quando(d.taxa.em)}</p>}{d.taxa?.manual && <button onClick={() => salvar('/taxa', { anual: null }).catch(e => toast(e.message, true))}>Voltar à taxa automática</button>}<Form inicial={{ inicio: d.inicio }} campos={[['inicio', 'Data do dia 1 do desafio', 'date']]} acao="Salvar data" enviar={f => salvar('/inicio', f)} /><button className="mt-4" onClick={async () => { await api('/sair', {}); setPg('Painel'); setD(null); setL(true); }}>Sair da conta</button></div>}
     </motion.main></div>
-    {modal && <div className="fixed inset-0 bg-black/60 grid place-items-center p-4 z-10" onClick={() => setM(null)}><motion.div initial={{ scale: .9 }} animate={{ scale: 1 }} className="box w-full max-w-md max-h-[90vh] overflow-auto" onClick={e => e.stopPropagation()}>{modal.url.startsWith('/movs/') ? <Movimento inicial={modal.inicial} cofres={ativos} brl={brl} fechar={() => setM(null)} enviar={f => salvar(modal.url, f)} />
+    {modal && <div className="fixed inset-0 bg-black/60 grid place-items-center p-3 z-30" onClick={() => setM(null)}><motion.div initial={{ scale: .9 }} animate={{ scale: 1 }} className="box w-full max-w-md max-h-[90vh] overflow-auto" onClick={e => e.stopPropagation()}>{modal.url.startsWith('/movs/') ? <Movimento inicial={modal.inicial} cofres={ativos} brl={brl} fechar={() => setM(null)} enviar={f => salvar(modal.url, f)} />
       : <><h2 className="font-bold">{modal.t}</h2><Form inicial={modal.inicial} acao="Salvar" enviar={f => salvar(modal.url, f)} campos={modal.campos} /></>}
     </motion.div></div>}
     <Festa d={d} />

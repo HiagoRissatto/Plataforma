@@ -7,7 +7,11 @@ const cores = ['var(--color-indigo-500)', '#f59e0b'];
 const mesBR = m => m.slice(5) + '/' + m.slice(2, 4);
 export default function Painel({ d, ativos, brl, Num, Cofre, soma, previsto, feito, proximo, doDia, salvar, oculto }) {
   const [aberto, setAberto] = useState(null);
-  const total = soma(ativos, 'saldo'), meta = soma(ativos, 'meta'), pct = Math.min(100, feito / 667.95);
+  const [escolha, setEscolha] = useState(() => { try { return localStorage.metaPainel || ''; } catch { return ''; } });
+  const alvo = d.metas.find(m => String(m.id) === escolha);
+  const saldoAlvo = alvo ? (alvo.cofre_id ? ativos.find(c => c.id === alvo.cofre_id)?.saldo ?? 0 : soma(ativos, 'saldo')) : feito;
+  const valorAlvo = alvo ? +alvo.valor : 66795;
+  const total = soma(ativos, 'saldo'), meta = soma(ativos, 'meta'), pct = Math.min(100, saldoAlvo / valorAlvo * 100);
   const dados = d.evolucao.map(e => ({ ...e, juros: e.saldo - e.principal }));
   const tip = <Tooltip formatter={brl} labelFormatter={mesBR} contentStyle={{ borderRadius: 12, border: 0, color: '#0f172a' }} />;
   const eixos = [<CartesianGrid key="g" vertical={false} stroke="#94a3b833" />, <XAxis key="x" dataKey="mes" tickFormatter={mesBR} stroke="#94a3b8" axisLine={false} tickLine={false} />, <YAxis key="y" hide={oculto} width={50} stroke="#94a3b8" axisLine={false} tickLine={false} tickFormatter={v => v >= 1000 ? v / 1000 + ' mil' : v} />];
@@ -21,11 +25,12 @@ export default function Painel({ d, ativos, brl, Num, Cofre, soma, previsto, fei
       <div><p className="text-indigo-200">Olá{d.nome ? `, ${d.nome}` : ''}! Seu saldo total estimado é</p>
         <p className="text-4xl md:text-6xl font-black my-2"><Num v={total} /></p>
         <p className="inline-block rounded-full bg-amber-400 text-slate-900 font-semibold px-4 py-2">{proximo ? `Próximo depósito: dia ${proximo}, ${brl(proximo - doDia(proximo))}` : 'Desafio concluído 🎉'}</p>
-        <p className="mt-3 text-sm text-indigo-200">Faltam {brl(Math.max(0, meta - total))} para suas metas.</p></div>
-      <div className="hidden md:block h-36 min-w-0" aria-label="Evolução do saldo"><RC><AreaChart data={dados.length > 1 ? dados : [{ saldo: 0 }, ...dados]} margin={{ top: 8, right: 8, left: 8 }}><Area type="monotone" dataKey="saldo" stroke="#fbbf24" strokeWidth={3} fill="#fbbf2433" /></AreaChart></RC><p className="text-xs text-center text-indigo-200">Evolução do saldo por mês</p></div>
+        <p className="mt-3 text-sm text-indigo-200">Faltam {brl(Math.max(0, valorAlvo - saldoAlvo))} para {alvo ? alvo.nome : 'o desafio'}.</p>
+        <label className="block mt-3 text-sm">Meta em destaque<select className="max-w-xs text-slate-900 dark:text-white" value={alvo ? escolha : ''} onChange={e => { setEscolha(e.target.value); try { localStorage.metaPainel = e.target.value; } catch {} }}><option value="">Desafio dos 365 dias</option>{d.metas.map(m => <option key={m.id} value={m.id}>{m.icone} {m.nome}</option>)}</select></label></div>
+      <div className={"hidden md:block h-36 min-w-0 " + (total > 0 ? "" : "invisible")} aria-label="Evolução do saldo"><RC><AreaChart data={dados.length > 1 ? dados : [{ saldo: 0 }, ...dados]} margin={{ top: 8, right: 8, left: 8 }}><Area type="monotone" dataKey="saldo" stroke="#fbbf24" strokeWidth={3} fill="#fbbf2433" /></AreaChart></RC><p className="text-xs text-center text-indigo-200">Evolução do saldo por mês</p></div>
       <div className="relative h-52">
         <RC><RadialBarChart data={[{ v: pct }]} innerRadius="78%" outerRadius="100%" startAngle={90} endAngle={-270}><PolarAngleAxis type="number" domain={[0, 100]} tick={false} /><RadialBar dataKey="v" fill="#fbbf24" cornerRadius={20} background={{ fill: '#ffffff22' }} /></RadialBarChart></RC>
-        <div className="absolute inset-0 grid place-content-center text-center"><b className="text-3xl">{pct.toFixed(1)}%</b><span className="text-xs text-indigo-200">do desafio de<br />{brl(66795)}</span></div>
+        <div className="absolute inset-0 grid place-content-center text-center"><b className="text-3xl">{pct.toFixed(1)}%</b><span className="text-xs text-indigo-200">{alvo ? alvo.nome : 'do desafio'}<br />{brl(valorAlvo)}</span></div>
       </div>
     </section>
     <div className="grid gap-3 grid-cols-2 lg:grid-cols-4 items-start">{cards.map(([t, v, I, mais]) => <motion.button key={t} aria-expanded={aberto === t} onClick={() => setAberto(aberto === t ? null : t)} whileHover={{ y: -4 }} className="box shadow-sm text-left">

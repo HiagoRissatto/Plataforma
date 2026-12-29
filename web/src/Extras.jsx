@@ -33,12 +33,12 @@ const reduzir = file => new Promise((ok, falha) => {
 export function Perfil({ d, salvar, Form }) {
   const [msg, setMsg] = useState('');
   const enviar = async (url, body, ok) => { setMsg(''); await salvar(url, body); setMsg(ok); };
-  return <div className="grid gap-4 md:grid-cols-2 content-start">
-    <div className="box grid justify-items-center gap-3"><Avatar d={d} size={128} />
+  return <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 items-start w-full max-w-4xl">
+    <div className="box grid grid-cols-1 justify-items-center gap-3 min-w-0 text-center"><Avatar d={d} size={128} />
       <label className="btn flex gap-2 items-center cursor-pointer"><Upload size={18} />Enviar avatar<input type="file" accept="image/*" className="sr-only" onChange={async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { await enviar('/perfil/avatar', { avatar: await reduzir(f) }, 'Avatar atualizado.'); } catch (x) { setMsg(x.message); } }} /></label>
       {d.avatar && <button className="flex gap-1 text-red-500" onClick={() => enviar('/perfil/avatar', { avatar: null }, 'Avatar removido.').catch(x => setMsg(x.message))}><Trash2 size={18} />Remover</button>}
-      <p role="status">{msg}</p><div className="w-full"><Form inicial={{ nome: d.nome ?? '' }} campos={[['nome', 'Nome de exibição']]} acao="Salvar nome" enviar={f => enviar('/nome', f, 'Nome salvo.')} /></div></div>
-    <div className="box"><h3 className="font-bold flex gap-2 mb-2"><KeyRound />Trocar senha</h3>
+      <p role="status">{msg}</p><div className="w-full min-w-0 text-left"><Form inicial={{ nome: d.nome ?? '' }} campos={[['nome', 'Nome de exibição']]} acao="Salvar nome" enviar={f => enviar('/nome', f, 'Nome salvo.')} /></div></div>
+    <div className="box min-w-0"><h3 className="font-bold flex gap-2 mb-2"><KeyRound />Trocar senha</h3>
       <Form campos={[['atual', 'Senha atual', 'password'], ['nova', 'Nova senha (8+ caracteres)', 'password'], ['confirma', 'Confirme a nova senha', 'password']]} acao="Trocar senha" enviar={async f => { if (f.nova !== f.confirma) throw Error('As senhas não são iguais'); await enviar('/perfil/senha', f, 'Senha trocada.'); }} /></div>
   </div>;
 }

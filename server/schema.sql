@@ -19,3 +19,6 @@ alter table users alter column criado_em set default now();
 
 alter table cofres add column if not exists cor text not null default '#6366f1';
 alter table cofres add column if not exists icone text not null default '🐷';
+create table if not exists membros(cofre_id int not null references cofres,user_id int not null references users,primary key(cofre_id,user_id));
+create table if not exists convites(codigo text primary key,cofre_id int not null references cofres,expira timestamptz not null);
+alter table movs add column if not exists autor_id int references users;

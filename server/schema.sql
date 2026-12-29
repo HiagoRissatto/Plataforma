@@ -6,3 +6,4 @@ alter table movs add column if not exists criado_em timestamptz;
 alter table movs alter column criado_em set default now();
 alter table taxas add column if not exists em timestamptz default now();
 create table if not exists taxas_usuario(user_id int not null references users,data date not null,anual numeric(7,4),em timestamptz not null default now(),primary key(user_id,data));
+alter table users add column if not exists nome text;

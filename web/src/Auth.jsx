@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { PiggyBank, Mail, Lock, ShieldCheck, Eye, EyeOff, ArrowRight, Coins, Loader2 } from 'lucide-react';
+import { PiggyBank, Mail, Lock, ShieldCheck, Eye, EyeOff, User, ArrowRight, Coins, Loader2 } from 'lucide-react';
 
 function Campo({ icone: I, rotulo, type, ...p }) {
   const [ver, setVer] = useState(false), senha = type === 'password';
@@ -13,7 +13,7 @@ function Campo({ icone: I, rotulo, type, ...p }) {
 }
 
 export default function Auth({ api, onDone }) {
-  const [hash, setHash] = useState(location.hash), [f, set] = useState({ email: '', senha: '', confirma: '' });
+  const [hash, setHash] = useState(location.hash), [f, set] = useState({ nome: '', email: '', senha: '', confirma: '' });
   const [erro, setErro] = useState(''), [ocupado, setOcupado] = useState(false);
   const novo = hash === '#cadastro';
   useEffect(() => {
@@ -25,7 +25,7 @@ export default function Auth({ api, onDone }) {
     e.preventDefault(); setErro('');
     if (novo && f.senha !== f.confirma) return setErro('As senhas não são iguais.');
     setOcupado(true);
-    try { await api('/auth/' + (novo ? 'criar' : 'entrar'), { email: f.email, senha: f.senha }); history.replaceState(null, '', location.pathname); await onDone(); }
+    try { await api('/auth/' + (novo ? 'criar' : 'entrar'), { nome: f.nome, email: f.email, senha: f.senha }); history.replaceState(null, '', location.pathname); await onDone(); }
     catch (x) { setErro(x.message); }
     setOcupado(false);
   }
@@ -42,6 +42,7 @@ export default function Auth({ api, onDone }) {
         <motion.form key={novo ? 'cadastro' : 'login'} onSubmit={enviar} initial={{ opacity: 0, x: 40 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -40 }} className="w-full max-w-sm grid gap-4">
           <div><h2 className="text-3xl font-black">{novo ? 'Crie sua conta' : 'Entre na sua conta'}</h2>
             <p className="opacity-70">{novo ? 'Comece seu desafio hoje.' : 'Veja quanto seu cofrinho já cresceu.'}</p></div>
+          {novo && <Campo icone={User} rotulo="Nome de exibição" type="text" maxLength={40} autoComplete="nickname" {...campo('nome')} />}
           <Campo icone={Mail} rotulo="E-mail" type="email" autoComplete="email" {...campo('email')} />
           <Campo icone={Lock} rotulo="Senha" type="password" minLength={8} autoComplete={novo ? 'new-password' : 'current-password'} {...campo('senha')} />
           {novo && <Campo icone={ShieldCheck} rotulo="Confirme a senha" type="password" minLength={8} autoComplete="new-password" {...campo('confirma')} />}

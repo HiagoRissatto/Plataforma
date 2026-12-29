@@ -27,11 +27,12 @@ app.use('/api', (q, s, n) => preparar().then(() => n(), n));
 const rota = (m, p, f) => app[m]('/api' + p, async (q, s, n) => { try { s.json(await f(q, s) ?? { ok: true }); } catch (e) { n(e); } });
 app.use('/api/auth', limit({ windowMs: 15 * 60e3, limit: 30 }));
 rota('post', '/auth/:acao', async (q, s) => {
-  const { email, senha } = q.body;
+  const { email, senha } = q.body, nome = String(q.body.nome ?? '').trim().slice(0, 40);
   ensure(/.+@.+\..+/.test(email) && typeof senha === 'string' && senha.length >= 8, 'E-mail válido e senha de 8+ caracteres');
   const e = email.toLowerCase();
   if (q.params.acao === 'criar') {
-    const r = await db.query('insert into users(email,senha) values($1,$2) on conflict do nothing returning id', [e, await bcrypt.hash(senha, 12)]);
+    ensure(nome, 'Informe seu nome de exibição');
+    const r = await db.query('insert into users(email,senha,nome) values($1,$2,$3) on conflict do nothing returning id', [e, await bcrypt.hash(senha, 12), nome]);
     ensure(r.rowCount, 'E-mail já cadastrado');
     await db.query("insert into cofres(user_id,nome,meta) values($1,'Desafio dos 365 dias',66795)", [r.rows[0].id]);
   }
@@ -43,7 +44,7 @@ rota('post', '/sair', (q, s) => { s.clearCookie('t'); });
 app.use('/api', (q, s, n) => { try { q.uid = jwt.verify(q.cookies.t, JWT_SECRET).id; n(); } catch { s.status(401).json({ erro: 'Entre na sua conta' }); } });
 async function ler(c, uid) {
   const q = async (s, p = []) => (await c.query(s, p)).rows;
-  const [u] = await q('select inicio from users where id=$1', [uid]);
+  const [u] = await q('select inicio,nome from users where id=$1', [uid]);
   const cofres = await q('select * from cofres where user_id=$1 order by id', [uid]);
   const movs = await q('select * from movs where user_id=$1 order by data,id', [uid]);
   const linhas = [...await q('select * from taxas'), ...await q("select *,'Informada por você' fonte, true meu from taxas_usuario where user_id=$1", [uid])]
@@ -60,7 +61,7 @@ async function ler(c, uid) {
     return { mes, principal: x.reduce((s, c) => s + c.principal, 0), saldo: x.reduce((s, c) => s + c.saldo, 0),
       depositos: movs.filter(m => m.tipo === 'deposito' && m.data.startsWith(mes)).reduce((s, m) => s + +m.valor, 0) };
   });
-  return { hoje: h, inicio: u.inicio, taxa: taxas.at(-1) ?? null, movs, evolucao, cofres: cofres.map(c => ({ ...c, ...(r[c.id] ?? { depositado: 0, principal: 0, bruto: 0, impostos: 0, liquido: 0, saldo: 0 }) })) };
+  return { nome: u.nome, hoje: h, inicio: u.inicio, taxa: taxas.at(-1) ?? null, movs, evolucao, cofres: cofres.map(c => ({ ...c, ...(r[c.id] ?? { depositado: 0, principal: 0, bruto: 0, impostos: 0, liquido: 0, saldo: 0 }) })) };
 }
 rota('get', '/dados', q => ler(db, q.uid));
 // Toda escrita é transacional e revalida o histórico inteiro antes do commit.
@@ -102,6 +103,7 @@ rota('post', '/taxa', async q => {
   if (v === null) await atualizarCDI();
   await db.query('insert into taxas_usuario(user_id,data,anual) values($1,$2,$3) on conflict(user_id,data) do update set anual=$3, em=now()', [q.uid, hoje(), v]);
 });
+rota('post', '/nome', async q => { const n = String(q.body.nome ?? '').trim().slice(0, 40); ensure(n, 'Informe um nome'); await db.query('update users set nome=$1 where id=$2', [n, q.uid]); });
 rota('post', '/inicio', async q => { ensure(data(q.body.inicio), 'Data inválida'); await db.query('update users set inicio=$1 where id=$2', [q.body.inicio, q.uid]); });
 app.use(express.static('web/dist'));
 app.use((e, q, s, n) => { if (!e.status) console.error(e); s.status(e.status || 500).json({ erro: e.status ? e.message : 'Erro no servidor' }); });

@@ -11,6 +11,7 @@ import Painel from './pages/Painel.jsx';
 import logo from './assets/logo.png';
 import Loading from './pages/Loading.jsx';
 import { LayoutDashboard, PiggyBank, List, Calculator, Settings, UserRound, TrendingUp, Moon, Sun, Users, Plus, Eye, EyeOff, Menu, CirclePlus, FileText, LogOut, ShieldCheck } from 'lucide-react';
+import Recuperar from './pages/Recuperar.jsx';
 import Auth from './pages/Auth.jsx';
 import Home from './pages/Home.jsx';
 import { Perfil } from './pages/Perfil.jsx';
@@ -41,6 +42,7 @@ export default function App() {
     if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return mudar();
     document.startViewTransition(mudar).ready.then(() => document.documentElement.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(150vmax at ${x}px ${y}px)`] }, { duration: 600, easing: 'ease-in-out', pseudoElement: '::view-transition-new(root)' }));
   };
+  if (hash.startsWith('#redefinir=') || (login && hash === '#esqueci')) return <MotionConfig reducedMotion="user"><Recuperar key={hash} api={api} token={hash.split('=')[1]} /></MotionConfig>;
   if (login && !['#entrar', '#cadastro'].includes(hash)) return <MotionConfig reducedMotion="user"><Home /></MotionConfig>;
   if (login) return <MotionConfig reducedMotion="user"><Auth api={api} onDone={load} /></MotionConfig>;
   if (!d) return <MotionConfig reducedMotion="user"><Loading erro={falha} tentar={() => { setFalha(''); load(); }} /></MotionConfig>;

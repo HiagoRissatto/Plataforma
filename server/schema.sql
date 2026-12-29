@@ -22,3 +22,4 @@ alter table cofres add column if not exists icone text not null default '🐷';
 create table if not exists membros(cofre_id int not null references cofres,user_id int not null references users,primary key(cofre_id,user_id));
 create table if not exists convites(codigo text primary key,cofre_id int not null references cofres,expira timestamptz not null);
 alter table movs add column if not exists autor_id int references users;
+create table if not exists redefinicoes(hash text primary key,user_id int not null references users on delete cascade,criado timestamptz not null default now());

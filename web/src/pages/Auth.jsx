@@ -47,6 +47,7 @@ export default function Auth({ api, onDone }) {
           <Campo icone={Mail} rotulo="E-mail" type="email" autoComplete="email" {...campo('email')} />
           <Campo icone={Lock} rotulo="Senha" type="password" minLength={8} autoComplete={novo ? 'new-password' : 'current-password'} {...campo('senha')} />
           {novo && <Campo icone={ShieldCheck} rotulo="Confirme a senha" type="password" minLength={8} autoComplete="new-password" {...campo('confirma')} />}
+          {!novo && <a href="#esqueci" className="justify-self-end text-sm underline">Esqueci minha senha</a>}
           {erro && <motion.p role="alert" animate={{ x: [0, -8, 8, -4, 0] }} className="text-red-600">{erro}</motion.p>}
           <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: .97 }} disabled={ocupado} className="btn flex justify-center items-center gap-2 py-3">
             {novo ? 'Criar conta' : 'Entrar'}{ocupado ? <Loader2 size={18} className="animate-spin" /> : <ArrowRight size={18} />}</motion.button>

@@ -5,6 +5,7 @@ import { preparar } from './services/cdi.js';
 import { autenticar } from './middlewares/auth.js';
 import { criarRota } from './utils/rota.js';
 import auth from './routes/auth.js';
+import senha from './routes/senha.js';
 import compartilhados from './routes/compartilhados.js';
 import financeiro from './routes/financeiro.js';
 import extrato from './routes/extrato.js';
@@ -13,7 +14,8 @@ import admin from './routes/admin.js';
 const app = express(); app.set('trust proxy', 1); app.use(express.json({ limit: '20kb' }), cookie());
 app.use('/api', (q, s, n) => preparar().then(() => n(), n));
 const rota = criarRota(app);
-auth(app, rota); // rotas públicas primeiro
+auth(app, rota);
+senha(app, rota); // rotas públicas primeiro
 app.use('/api', autenticar);
 compartilhados(app, rota);
 financeiro(app, rota);
